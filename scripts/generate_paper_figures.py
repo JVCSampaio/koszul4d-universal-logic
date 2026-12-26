@@ -221,14 +221,14 @@ def make_fig1() -> None:
         arrowprops=dict(arrowstyle="->", color=C_ORANGE, lw=0.9),
     )
 
-    # Highlight 5.83x XX_xfer win at d=9
+    # Highlight 5.83x XX_xfer win at d=9 (exact Fisher p = 0.0079, bare 4996/695 = 7.19x)
     ax1.annotate(
         r"$5.83\times$ lower $XX_{\mathrm{xfer}}$"
         "\n"
-        r"($p_{\mathrm{Fisher}}=0.0076$, $8.68\times$ fewer q)",
+        r"($p_{\mathrm{Fisher}}=0.0079$, $7.19\times$ fewer q bare)",
         xy=(9.08, 6.0e-5),
-        xytext=(4.68, 2.3e-5),
-        fontsize=7.9,
+        xytext=(4.60, 2.3e-5),
+        fontsize=7.7,
         fontweight="bold",
         color="#00664B",
         bbox=dict(boxstyle="round,pad=0.3", fc="#E8F8F2", ec=C_TEAL, lw=0.9),
@@ -521,41 +521,45 @@ def make_fig2() -> None:
 
 
 def make_fig3() -> None:
-    d16a = load_json("lab16a_aod_sheared_audit.json")
+    from koszul_universal.hardware_aod import (
+        build_orthogonal_sheared_lattice,
+        verify_sheared_6x6_zero_ghosts,
+    )
+
     d16b = load_json("lab16b2_erasure_threshold.json")
+    aod_cert = verify_sheared_6x6_zero_ghosts(n_random_subsets=200, subset_size=9)
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.75))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.9, 4.8))
 
-    # --- Panel (a): 30-Logical-Qubit Iso-Error Physical Footprint Comparison ---
-    # All architectures normalized to 30 logical qubits (+ surgery bus where applicable; |T> cultivation excluded equally)
+    # --- Panel (a): 30-Logical-Qubit Bare Footprint Comparison (apples-to-apples) ---
     labels = [
         "K186 + Surf d=9\n(4D SS, d=9*, Depth-14)",
+        "K378 Bulk (norm. 30q)\n(4D SS, d≤12, +9.5% adapt.)",
         "2.5× IBM Gross + Gauging\n(2D BB, d=12, Depth-7/10)",
-        "K378 + Surf d=9 (norm. 30q)\n(4D SS, d≤12, +9.5% adapt.)",
         "5× MS-96 Bulk Only\n(4D SS, d=8*, Depth-8)",
-        "30× Planar Surface d=9\n(2D, d=9, Depth-4)",
+        "30× Planar Surface d=9\n(Bare: 31×161+5, Depth-4)",
     ]
-    # Exact physical qubit totals:
-    # - K186 (434) + adapter (66) + Surf d=9 (195) = 695
-    # - 2.5 x IBM Gross memory (720) + 2.5 x gauging adapter (92.5 -> 813; 288*2.5=720 mem, 325*2.5=812.5 w/ gauging)
-    # - K378 (882) + adapter (86) + Surf d=9 (195) = 1163 for 36 logicals -> 1163 * 30/36 = 969
-    # - 5 x MS-96 (224 * 5 = 1120 bulk only)
-    # - 30 x Surface d=9 (195 * 30 + 180 routing seam = 6030)
-    qubits = np.array([695, 813, 969, 1120, 6030], dtype=float)
-    colors = [C_TEAL, C_PURPLE, C_BLUE, C_ORANGE, C_VERM]
+    # Exact bare physical qubit totals (excluding |T> cultivation & planar routing equally):
+    # - K186 (434) + Surf d=9 (161) + adapter/bridge (100) = 695
+    # - K378 bulk (882 for 36 logicals -> 735 norm. to 30 logicals)
+    # - 2.5 x IBM Gross with gauging (2.5 * 325 = 813; 720 mem)
+    # - 5 x MS-96 bulk only (5 * 224 = 1,120)
+    # - Bare 30 x Surface d=9 + 1 bus patch + 5 seam = 31 * 161 + 5 = 4,996 (vs 6,030 w/ +25% Litinski routing)
+    qubits = np.array([695, 735, 813, 1120, 4996], dtype=float)
+    colors = [C_TEAL, C_BLUE, C_PURPLE, C_ORANGE, C_VERM]
 
     y = np.arange(len(labels))
     bars = ax1.barh(y, qubits, color=colors, edgecolor="#222222", linewidth=0.8, height=0.55, alpha=0.90)
-    ax1.set_ylim(5.45, -0.55)
+    ax1.set_ylim(5.55, -0.55)
     ax1.set_xscale("log")
-    ax1.set_xlim(400, 36000)
+    ax1.set_xlim(400, 34000)
 
     notes = [
         "695 q  (1.00×, 2.4e-4 bridge)",
+        "735 q  (882 q for 36 logicals)",
         "813 q  (no single-shot, 0/50k mem)",
-        "969 q  (1,163 q for 36 logicals)",
         "1,120 q  (bulk only, k=6/blk)",
-        "6,030 q  (8.68× K186, 3.5e-4)",
+        "4,996 q  (7.19× K186; 6,030 routed)",
     ]
     for bar, txt in zip(bars, notes):
         ax1.text(
@@ -564,43 +568,36 @@ def make_fig3() -> None:
             txt,
             va="center",
             ha="left",
-            fontsize=7.8,
+            fontsize=7.7,
             fontweight="bold" if "695" in txt else "normal",
             color="#111111",
         )
 
     ax1.set_yticks(y)
-    ax1.set_yticklabels(labels, fontsize=8.1)
-    ax1.set_xlabel("Total Physical Qubits for 30-Logical Register (Log Scale)")
-    ax1.set_title("(a) 30-Logical-Qubit Footprint (Non-Local / Reconfigurable)")
+    ax1.set_yticklabels(labels, fontsize=8.0)
+    ax1.set_xlabel("Total Physical Qubits for 30-Logical Register (Bare, Log Scale)")
+    ax1.set_title("(a) 30-Logical-Qubit Bare Footprint (Non-Local / Reconfigurable)")
     ax1.text(
         0.02,
         0.02,
-        "Note: |T⟩ magic cultivation excluded equally across all baselines.\n"
-        "Spacetime volume vs 30× Surf d=9: 6.18× smaller (supercond. t_cyc).",
+        "Note: |T⟩ cultivation & planar routing excluded equally from bare counts.\n"
+        "Spacetime vol. vs Surf d=9: 5.12× bare (6.18× w/ +25% Litinski routing).",
         transform=ax1.transAxes,
-        fontsize=7.2,
+        fontsize=7.1,
         va="bottom",
         bbox=dict(boxstyle="round,pad=0.28", fc="#F7F9FB", ec="#8A99A8", lw=0.8),
     )
 
-    # --- Panel (b): Neutral-Atom Realization — Sheared AOD Geometry + K186 Erasure ---
-    # Plot sheared 6x6 lattice geometry + arbitrary 9-qubit Z0 selection showing 0 ghost hits
-    L = 6
-    xs, ys = [], []
-    for u in range(L):
-        for v in range(L):
-            xs.append(L * u + v)
-            ys.append(u + L * v)
-    xs = np.array(xs, dtype=float)
-    ys = np.array(ys, dtype=float)
+    # --- Panel (b): Neutral-Atom Realization — Orthogonal Sheared 6x6 AOD + K186 Erasure ---
+    coords = build_orthogonal_sheared_lattice(6, delta_um=1.0)
+    xs = coords[:, 0]
+    ys = coords[:, 1]
 
-    # Pick 9 sites representing a sector subset of Z0 (row-col ghost spots are intersections of selected x and y)
-    sel = [0, 7, 14, 21, 28, 35, 3, 16, 25]
+    # 9-qubit Z0-weight subset inside the 31-site sector
+    sel = [0, 7, 14, 21, 28, 3, 10, 16, 25]
     sel_x = xs[sel]
     sel_y = ys[sel]
 
-    # Plot ghost intersections (xi, yj) for i != j
     gx, gy = [], []
     for i in range(len(sel)):
         for j in range(len(sel)):
@@ -609,37 +606,38 @@ def make_fig3() -> None:
                 gy.append(sel_y[j])
 
     ax2.scatter(gx, gy, s=16, marker="x", color=C_VERM, alpha=0.45, linewidths=0.9, label="AOD Ghost Intersections (0 hits)")
-    ax2.scatter(xs, ys, s=36, facecolors="#E9ECEF", edgecolors=C_GRAY, linewidths=0.9, zorder=3, label="Idle Sector Atoms (36-site lattice)")
-    ax2.scatter(sel_x, sel_y, s=62, color=C_TEAL, edgecolors="#004D38", linewidths=1.1, zorder=4, label=r"Selected 9-Qubit $Z_0$ Subset")
+    ax2.scatter(xs, ys, s=36, facecolors="#E9ECEF", edgecolors=C_GRAY, linewidths=0.9, zorder=3, label="Idle Sector Atoms (36-site tile)")
+    ax2.scatter(sel_x, sel_y, s=62, color=C_TEAL, edgecolors="#004D38", linewidths=1.1, zorder=4, label=r"Selected 9-Qubit $Z_0$-Weight Subset")
 
-    # Draw subtle AOD crossed beams for first 4 selected atoms to illustrate geometry without clutter
     for idx_i in range(4):
         ax2.axvline(sel_x[idx_i], color=C_BLUE, lw=0.55, alpha=0.22)
         ax2.axhline(sel_y[idx_i], color=C_BLUE, lw=0.55, alpha=0.22)
 
-    sq_hits = d16a["k186_6x6_square_mean_ghost_hits"]
-    sh_hits = d16a["k186_6x6_sheared_max_ghost_hits"]
-    er_p3_0 = d16b["K186_R3_p0.003"]["fe_0"]["fails"]
-    er_p8_90 = d16b["K186_R3_p0.008"]["fe_90"]["fails"]
-    er_p8_98 = d16b["K186_R3_p0.008"]["fe_98"]["fails"]
+    sq_hits = aod_cert["square_mean_ghost_hits"]
+    sh_hits = aod_cert["sheared_max_ghost_hits"]
+    hi = d16b["k186_highstat_3000"]
+    er_p3_0 = hi["K186_R3_SD6_p0.003"]["fe_0"]["fails"]
+    er_sh = hi["K186_R3_SD6_p0.003"]["fe_0"]["shots"]
+    er_p8_90 = hi["K186_R3_SD6_p0.008"]["fe_90"]["fails"]
+    er_p8_98 = hi["K186_R3_SD6_p0.008"]["fe_98"]["fails"]
 
     ax2.text(
         0.02,
         0.98,
-        f"Sheared 6×6 AOD Audit (Lab 16A): Square {sq_hits:.2f} → Sheared {sh_hits} max ghost hits\n"
-        f"r_ghost = 1.41 μm, d_atom = 6.08 μm, W = 35 μm  |  K186 Erasure (R=3):\n"
-        f"p=0.003 (0% er.): {er_p3_0}/300 fails  |  p=0.008 (90% & 98% er.): {er_p8_90}/300 & {er_p8_98}/300",
+        f"Orthogonal Sheared 6×6 AOD (9-q subset): Square {sq_hits:.1f} → Sheared {sh_hits} max hits\n"
+        f"r_ghost = 1.41 μm, d_atom = 6.08 μm, W = 35 μm  |  K186 Erasure (SD6, R=3):\n"
+        f"p=0.003 (0% er.): {er_p3_0}/{er_sh}  |  p=0.008 (90% & 98%): {er_p8_90}/{er_sh} & {er_p8_98}/{er_sh}",
         transform=ax2.transAxes,
-        fontsize=7.2,
+        fontsize=7.1,
         va="top",
         bbox=dict(boxstyle="round,pad=0.32", fc="#FFFFFF", ec=C_NAVY, lw=0.85, alpha=0.96),
     )
 
-    ax2.set_xlim(-2.5, 37.5)
+    ax2.set_xlim(-7.5, 33.5)
     ax2.set_ylim(-10.5, 48.0)
-    ax2.set_xlabel(r"Sheared Coordinate $x = 6u + v$ ($\mu$m)")
-    ax2.set_ylabel(r"Sheared Coordinate $y = u + 6v$ ($\mu$m)")
-    ax2.set_title("(b) Neutral-Atom Sheared AOD Selection & Erasure Tolerance")
+    ax2.set_xlabel(r"Orthogonal Sheared $x = 6u - v$ ($\mu$m)")
+    ax2.set_ylabel(r"Orthogonal Sheared $y = u + 6v$ ($\mu$m)")
+    ax2.set_title("(b) Neutral-Atom Orthogonal Sheared AOD & Erasure Tolerance")
     ax2.legend(loc="lower right", ncol=1, frameon=True, framealpha=0.95, fontsize=7.0)
 
     fig.tight_layout(pad=1.3)

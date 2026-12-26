@@ -1,7 +1,8 @@
 """
 Neutral-atom sheared 2D AOD lattice verification for selective logical adapter addressing
 on K186 [[186, 30, 9*]] (6 sectors x 31 qubits embedded in 6x6 sheared sector tiles).
-Reproduces the exact Lab 16A zero-ghost-spot certificate (10.84 -> 0 collateral ghost hits).
+Certifies exact zero-ghost-spot selection (14.2 -> 0 collateral hits on 9-qubit Z_0-weight
+subsets; 10.84 -> 0 across random subset sizes 4..10 in data/lab16a_aod_sheared_audit.json).
 """
 from __future__ import annotations
 
@@ -49,9 +50,10 @@ def verify_sheared_6x6_zero_ghosts(
     n_random_subsets: int = 200, subset_size: int = 9, delta_um: float = 1.0, seed: int = 2026
 ) -> dict:
     """
-    Certifies that embedding each 31-qubit K186 sector into a sheared 6x6 AOD lattice
-    guarantees 0 collateral ghost-spot hits (r_ghost = sqrt(2)*delta = 1.414 um > 1.0 um)
-    on arbitrary subset selections, compared with ~10.84 mean ghost hits on a regular 6x6 grid.
+    Certifies that embedding each 31-qubit K186 sector into an orthogonal sheared 6x6 AOD lattice
+    (x = L*u - v, y = u + L*v) guarantees 0 collateral ghost-spot hits (r_ghost = sqrt(2)*delta =
+    1.4142 um > 1.0 um) on arbitrary 9-qubit selections, compared with 14.2 mean ghost hits on a
+    regular square 6x6 grid (seed=2026, 200 trials).
     """
     sheared = build_orthogonal_sheared_lattice(6, delta_um=delta_um)
     xs = np.sort(sheared[:, 0])
