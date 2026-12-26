@@ -260,7 +260,10 @@ A frequent critique of high-rate 4D qLDPC codes is the non-local connectivity re
 
 To solve this physically, we embed each $31$-qubit cyclic sector of $K_{186}$ inside an \textbf{orthogonal sheared $6\times 6$ lattice} ($N=36 \ge 31$) with site coordinates
 \begin{equation}
-    (x_{u,v},\, y_{u,v}) = (L u - v,\, u + L v)\;\mu\text{m}, \quad u,v \in \{0,\dots,L-1\},\; L=6.
+\begin{aligned}
+    (x_{u,v},\, y_{u,v}) &= (L u - v,\, u + L v)\;\mu\text{m}, \\
+    &\quad u,v \in \{0,\dots,L-1\},\quad L=6.
+\end{aligned}
 \end{equation}
 Because this transformation is an exact orthogonal rotation and scaling of the square grid (preserving uniform inter-atom spacing $d_{\mathrm{atom}} = \sqrt{L^2+1} = \sqrt{37} \approx 6.0828\;\mu\text{m}$), every atom occupies a strictly unique $x$-coordinate and strictly unique $y$-coordinate, so no two atoms share an AOD row or column. As audited in Fig.~\ref{fig:footprint_aod}(b) and reproduced deterministically by \texttt{scripts/verify\_all\_certificates.py}, selecting arbitrary $9$-qubit $Z_0$-weight subsets produces a mean of \textbf{$14.2$ collateral ghost hits} on a square $6\times 6$ grid ($10.84$ across mixed subset sizes $4$--$10$ in \texttt{data/lab16a\_aod\_sheared\_audit.json}), versus \textbf{exactly $0$ maximum ghost hits} on the sheared $6\times 6$ lattice, with minimum ghost-to-atom clearance $r_{\mathrm{ghost}} = \sqrt{2} \approx 1.4142\;\mu\text{m}$ and compact tile span $W = 35.0\;\mu\text{m}$ ($1.90\times$ faster shuttling than a $1\mathrm{D}$ diagonal layout).
 
@@ -273,6 +276,7 @@ Because abstract $\mathrm{SI1000\text{-}1x}$ does not explicitly account for opt
 \label{tab:shuttling}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
 Architecture & $D_{\mathrm{CX}}$ & $W$ & $t_{\mathrm{shut}}$ & $T_{\mathrm{rnd}}$ & $p_{T_2}$ & $p_{\mathrm{loss}}$ \\
@@ -283,7 +287,8 @@ $K_{378}$ Depth-14 Gaug.\ & 14 & 63 & 1576 & 2.08 & 6.92 & 2.4 \\
 $\mathrm{IBM\ Gross}$ Depth-7 & 7 & 36 & 596 & 1.10 & 3.65 & 1.2 \\
 $\mathrm{MS\text{-}96}$ Depth-8 & 8 & 24 & 557 & 1.06 & 3.52 & 1.2 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 Crucially, because $t_{\mathrm{meas}} = 500\;\mu\text{s}$ anchors the round floor, executing $14$ interleaved layers on a compact $35\;\mu\text{m}$ sheared $6\times 6$ $K_{186}$ tile increases total round duration by only $1.53\times$ relative to weight-$6$ $\mathrm{IBM\ Gross}$ ($1.68\;\text{ms}$ vs.\ $1.10\;\text{ms}$), keeping $T_2$ dephasing strictly below $5.6\times 10^{-4}$ per round ($6.9\times 10^{-4}$ on $K_{378}$). The primary physical penalty of weight-$9/10$ checks is the $2.0\times$ higher transport-induced atom-loss exposure ($2.4\times 10^{-3}$ vs.\ $1.2\times 10^{-3}$ per data qubit per round)---which directly motivates heralded erasure conversion on neutral-atom hardware.
