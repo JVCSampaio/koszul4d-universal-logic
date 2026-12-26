@@ -1,0 +1,126 @@
+{
+  "CNOT_d5_TestZ": {
+    "d_surf": 5,
+    "Q_tot": 567,
+    "depth": [
+      13,
+      14,
+      14
+    ],
+    "simd8_10k": {
+      "f0": 94,
+      "f1": 0,
+      "spec28": 1,
+      "shots": 10000,
+      "min_conv": 99.42,
+      "win_p50_us": 2976.1,
+      "win_p99_us": 27892.4
+    },
+    "hybrid_10k": {
+      "f0": 83,
+      "f1": 0,
+      "spec28": 1,
+      "shots": 10000,
+      "max_lsd_pct": 0.58
+    },
+    "open_bplsd": {
+      "f0": 1,
+      "f1": 0,
+      "spec28": 0,
+      "shots": 500
+    }
+  },
+  "CNOT_d5_TestX": {
+    "d_surf": 5,
+    "Q_tot": 567,
+    "depth": [
+      13,
+      14,
+      14
+    ],
+    "simd8_10k": {
+      "f0": 102,
+      "f1": 0,
+      "spec28": 0,
+      "shots": 10000,
+      "min_conv": 99.25,
+      "win_p50_us": 3036.9,
+      "win_p99_us": 30016.5
+    },
+    "hybrid_10k": {
+      "f0": 82,
+      "f1": 0,
+      "spec28": 0,
+      "shots": 10000,
+      "max_lsd_pct": 0.75
+    },
+    "open_bplsd": {
+      "f0": 7,
+      "f1": 0,
+      "spec28": 0,
+      "shots": 500
+    }
+  },
+  "CNOT_d7_TestZ": {
+    "d_surf": 7,
+    "Q_tot": 623,
+    "depth": [
+      13,
+      14,
+      14
+    ],
+    "simd8_10k": {
+      "f0": 29,
+      "f1": 0,
+      "spec28": 0,
+      "shots": 10000,
+      "min_conv": 98.97,
+      "win_p50_us": 4821.0,
+      "win_p99_us": 53858.3
+    },
+    "hybrid_10k": {
+      "f0": 15,
+      "f1": 0,
+      "spec28": 0,
+      "shots": 10000,
+      "max_lsd_pct": 0.97
+    },
+    "open_bplsd": {
+      "f0": 3,
+      "f1": 0,
+      "spec28": 0,
+      "shots": 500
+    }
+  },
+  "CNOT_d7_TestX": {
+    "d_surf": 7,
+    "Q_tot": 623,
+    "depth": [
+      13,
+      14,
+      14
+    ],
+    "simd8_10k": {
+      "f0": 65,
+      "f1": 0,
+      "spec28": 0,
+      "shots": 10000,
+      "min_conv": 98.47,
+      "win_p50_us": 4965.5,
+      "win_p99_us": 59672.5
+    },
+    "hybrid_10k": {
+      "f0": 14,
+      "f1": 0,
+      "spec28": 0,
+      "shots": 10000,
+      "max_lsd_pct": 1.53
+    },
+    "open_bplsd": {
+      "f0": 0,
+      "f1": 0,
+      "spec28": 0,
+      "shots": 500
+    }
+  }
+}

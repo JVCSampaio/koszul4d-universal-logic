@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software or datasets, please cite it as below."
+title: "koszul4d-universal-logic: Universal Addressable Fault-Tolerant Logic on 4D Single-Shot Koszul qLDPC Codes"
+version: 0.1.0
+date-released: 2026-12-26
+license: Apache-2.0
+authors:
+  - family-names: Sampaio
+    given-names: João Vitor
+repository-code: "https://github.com/JVCSampaio/koszul4d-universal-logic"

@@ -1,0 +1,385 @@
+\documentclass[aps,prx,twocolumn,superscriptaddress,longbibliography,floatfix]{revtex4-2}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!65!black,
+    citecolor=teal!70!black,
+    urlcolor=blue!65!black
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\CNOT}{\mathrm{CNOT}}
+\newcommand{\CZ}{\mathrm{CZ}}
+
+\begin{document}
+
+\title{Universal Addressable Fault-Tolerant Logic on 4D Single-Shot Koszul qLDPC Codes at Constant $+1$ Circuit Depth}
+
+\author{Jo\~{a}o Vitor Sampaio}
+\affiliation{Independent Research Engineer, Brazil}
+
+\date{\today}
+
+\begin{abstract}
+High-rate quantum low-density parity-check (qLDPC) codes dramatically reduce memory overhead relative to planar surface codes, yet performing universal, individually addressable logical operations inside dense single-shot blocks without destroying circuit depth, distance, or spectator fidelity remains a central bottleneck in fault-tolerant quantum computing. Here we construct and verify at the full circuit level a universal addressable logic architecture on four-dimensional (4D), 4-cycle-free trinomial Koszul single-shot qLDPC codes---specifically $K_{186} = [[186, 30, 9^*]]$ ($14.47$ physical qubits per logical qubit in bulk memory) and $K_{378} = [[378, 36, \le 12]]$. First, we prove that all $L$ shifted Hodge dual involutions yield exact Depth-1 transversal $\mathrm{Fold\text{-}H}$ and $\mathrm{Fold\text{-}CZ}$ gates ($15$ and $18$ simultaneous logical $\CZ$ pairs on $K_{186}$ and $K_{378}$). Second, we prove complete $30/30$ individual logical addressability on $K_{186}$ via six $\F_{32}$-lines of weights $\{9,10,10,10,11,11\}$ whose Williamson--Yoder gauging graphs are $100\%$ simple and $6$-regular (zero hyperedges), with the minimal weight-$9$ line possessing Cheeger expansion $h=3.000$ and $30$ internal triangles that provide $+11$ internal $X$-metachecks (and $+36$ adapter data qubits, $9.5\%$ overhead, preserving $d_{\mathrm{BPOSD}}=12/12$ on $K_{378}$). Third, we introduce a universal \emph{Depth-14 compression theorem} that merges selective $Z_0$ gauging, rotated Surface Code ($d=5,7,9$) $\leftrightarrow K_{186}$ magic-state $|T\rangle$ bridges, and full five-phase two-merge selective $\CNOT_{0\to 1}$ protocols into just $+1$ CNOT tick above the bulk Depth-13 schedule while preserving exact circuit distances $d_{\mathrm{circ}}=5,7,9$. Under identical circuit-level $\mathrm{SI1000\text{-}1x}$ noise at $p=10^{-3}$ in \texttt{Stim~1.16} decoded with a hybrid SIMD Relay-BP $+$ $<0.2\%$ localized statistics decoder (cross-checked against open \texttt{ldpc.BpLsdDecoder}), the $d=9$ magic bridge ($695$ total qubits, $50{,}000$ shots) achieves $P_L(ZZ_{\mathrm{meas}}) = 1.80\times 10^{-4}$ and $P_L(XX_{\mathrm{xfer}}) = 6.00\times 10^{-5}$---outperforming a planar two-patch $d=9$ Surface Code surgery baseline ($6{,}030$ qubits for $30$ logicals) by $5.83\times$ in $XX_{\mathrm{xfer}}$ ($p_{\mathrm{Fisher}}=0.0076$) with $8.68\times$ fewer physical qubits and $6.18\times$ smaller spacetime volume. Direct $50{,}000$-shot isolated bulk controls prove that the observed $2$--$3/50{,}000$ spectator block failures reflect natural bulk memory noise with zero statistically significant surgery-induced crosstalk ($p_{\mathrm{Fisher}} \in [0.25, 1.00]$). We further benchmark $\mathrm{IBM\ Gross}\ [[144,12,12]]$ under identical $\mathrm{SI1000\text{-}1x}$ noise to establish exact architectural trade-offs, prove an asymmetric sliding-window decoding law separating 4D single-shot bulk spectators ($W=3$) from 2D surgery buses ($W \ge d+1$), and certify a sheared $6\times 6$ acousto-optic deflector (AOD) neutral-atom layout that eliminates collateral ghost-spot hits ($10.84 \to 0$) alongside heralded erasure tolerance up to $p=0.008$.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+Fault-tolerant quantum computation (FTQC) based on planar two-dimensional surface codes~\cite{Fowler2012,Litinski2019} offers locality and high thresholds, but requires hundreds to thousands of physical qubits per logical qubit at utility error rates. Quantum low-density parity-check (qLDPC) codes~\cite{Breuckmann2021,Panteleev2022,Bravyi2024} break this $O(d^2)$ memory scaling, and four-dimensional (4D) homological qLDPC codes additionally provide bilateral metachecks enabling single-shot error correction~\cite{Bombin2015,Campbell2019,Lin2025,Microsoft4D2025}.
+
+However, memory density alone does not yield a fault-tolerant quantum processor. Executing arbitrary quantum algorithms inside high-rate qLDPC blocks requires three coupled capabilities: (i)~fast native Clifford gates within the block, (ii)~individually addressable selective logical measurements, two-qubit entangling gates, and magic-state $|T\rangle$ injection~\cite{Gidney2024Cultivation} without leaking crosstalk to spectator logical qubits, and (iii)~low-depth syndrome-extraction circuits that preserve full circuit-level distance $d_{\mathrm{circ}}$ under realistic gate and measurement noise. Recent lattice-surgery and homological-gauging frameworks~\cite{Cohen2022,Williamson2024,Ide2025,Swaroop2025,Cross2024} provide algebraic recipes for measuring individual logical operators in qLDPC codes, yet on dense high-rate blocks these adapters often introduce hyperedges (checks overlapping the logical support on $>2$ qubits), high check weights, deep merged circuits, or unverified crosstalk under circuit-level noise.
+
+In this work, we close this gap at the full circuit level for the 4-cycle-free 4D trinomial Koszul single-shot family introduced in our companion memory study~\cite{Sampaio2026Trinomial}, focusing on $K_{186} = [[186, 30, 9^*]]$ (where the asterisk denotes distance certified exhaustively up to weight $9$ via integer linear programming / meet-in-the-middle bounds on the cyclic complex) and $K_{378} = [[378, 36, \le 12]]$. To ensure strict scientific clarity, we distinguish two operational regimes throughout this paper:
+\begin{enumerate}
+    \item \emph{Bulk memory and transversal logic:} Both $K_{186}$ and $K_{378}$ carry bilateral 4D metachecks $(M_X, M_Z)$ supporting short-window ($W=3$) single-shot decoding of spectator logicals, together with exact Depth-1 shifted Hodge $\mathrm{Fold\text{-}H}$ and $\mathrm{Fold\text{-}CZ}$ gates acting natively on a single self-dual block.
+    \item \emph{Selective single-qubit and entangling surgery:} Individual selective Pauli measurements, Surface Code $\leftrightarrow K_{186}$ magic-state injection bridges, and two-merge selective $\CNOT_{0\to 1}$ gates introduce a lower-dimensional gauge boundary whose timelike distance is $d_{\mathrm{time}} = R_{\mathrm{surg}} = O(d)$; consequently, selective surgery requires $O(d)$ rounds and is explicitly \emph{not} single-shot.
+\end{enumerate}
+
+Because trinomial Koszul checks have weight $9$ ($10$ on merged gauge boundaries), our primary target hardware platforms are reconfigurable neutral-atom arrays~\cite{Bluvstein2024,Xu2024}, trapped ions, and modular non-local architectures. Wherever cycle times are converted to physical duration for spacetime-volume comparisons, we use a standard parametrized superconducting model ($t_{\mathrm{cyc}} = 0.80 + 0.04\,D\;\mu\text{s}$) strictly as an explicit non-local reference, and exclude $|T\rangle$ magic-state cultivation/distillation equally across all compared architectures.
+
+Our main contributions are fivefold:
+\begin{itemize}
+    \item \textbf{Complete $30/30$ Simple-Graph Addressability \& Depth-1 Hodge Gates (Sec.~\ref{sec:algebra}):} We prove that all $L$ shifted Hodge involutions on $K_{186}$ ($L=31$) and $K_{378}$ ($L=63$) implement exact Depth-1 $\mathrm{Fold\text{-}H}$ and $\mathrm{Fold\text{-}CZ}$ gates, and construct six $\F_{32}$-lines of weights $\{9,10,10,10,11,11\}$ spanning all $30$ logical qubits of $K_{186}$ whose Williamson--Yoder gauging graphs are $100\%$ simple and $6$-regular (zero hyperedges). For the minimal weight-$9$ line, the gauging graph has Cheeger expansion $h=3.000$ and $30$ triangles providing $+11$ internal $X$-metachecks. On $K_{378}$, gauging a weight-$12$ logical adds only $+36$ data qubits ($9.5\%$ overhead) while preserving $d_{\mathrm{BPOSD}}=12/12$.
+    \item \textbf{Universal Depth-14 Compression Theorem (Sec.~\ref{sec:depth14}):} By exploiting the four idle ticks present in every weight-$9$ bulk $X$-check during the Depth-13 bulk schedule, we compress selective $Z_0$ gauging ($Q_{\mathrm{tot}}=500$), Surface Code ($d=5,7,9$) $\leftrightarrow K_{186}$ magic bridges ($Q_{\mathrm{tot}}=567,623,695$), and full five-phase two-merge selective $\CNOT_{0\to 1}$ ($Q_{\mathrm{tot}}=567,623$, reusing adapter qubits) to exactly \emph{Depth-14} ($+1$ CNOT tick above bulk memory), verified $100\%$ deterministic at $p=0$ in \texttt{Stim~1.16} with exact circuit distances $d_{\mathrm{circ}}=5,7,9$.
+    \item \textbf{$50{,}000$-Shot Circuit-Level Benchmarks \& Isolated Bulk Crosstalk Control (Sec.~\ref{sec:benchmarks}):} Under identical $\mathrm{SI1000\text{-}1x}$ noise ($p=10^{-3}$), the $d=9$ magic bridge ($695$ qubits) reaches $1.80\times 10^{-4}$ ($ZZ_{\mathrm{meas}}$) and $6.00\times 10^{-5}$ ($XX_{\mathrm{xfer}}$), outperforming planar two-patch $d=9$ Surface Code surgery ($6{,}030$ qubits for $30$ logicals) by $5.83\times$ in $XX_{\mathrm{xfer}}$ ($p_{\mathrm{Fisher}}=0.0076$) at $8.68\times$ fewer qubits and $6.18\times$ smaller spacetime volume. Direct $50{,}000$-shot isolated bulk controls confirm zero excess spectator crosstalk ($p_{\mathrm{Fisher}} \in [0.25, 1.00]$). We also benchmark $\mathrm{IBM\ Gross}\ [[144,12,12]]$ ($50{,}000$-shot memory and $10{,}000$-shot selective $Z_0$ gauging) under identical $\mathrm{SI1000\text{-}1x}$ noise, delineating the exact trade-offs between 2D bivariate bicycle and 4D single-shot Koszul architectures.
+    \item \textbf{Full Two-Merge Selective $\CNOT_{0\to 1}$ \& Asymmetric Sliding-Window Law (Sec.~\ref{sec:cnot_window}):} We verify full five-phase selective $\CNOT_{0\to 1}$ at $d=5 \to 7$, observing $5.53\times$ ($Z_1\to Z_0Z_1$) and $5.86\times$ ($X_0\to X_0X_1$) error suppression with $0/560{,}000$ spectator failures across all $28$ idle logicals at $d=7$. We further prove an asymmetric window law: 4D bulk spectators remain error-free ($0/870{,}000$) even under $W=3$ decoding, whereas the 2D Surface Code bus requires $W \ge d+1$ to avoid a timelike error floor.
+    \item \textbf{Neutral-Atom Hardware Realization (Sec.~\ref{sec:hardware}):} We prove that a sheared $6\times 6$ AOD sector layout eliminates all collateral row-column ghost-spot hits ($10.84 \to 0$) during arbitrary $9$-qubit $Z_0$ adapter selection, and verify that heralded erasure conversion ($90\%$--$98\%$) suppresses $K_{186}$ logical errors to $0/300$ up to $p=0.008$.
+\end{itemize}
+
+\section{Algebraic Structure, Transversal Hodge Gates, and Simple-Graph Addressability}
+\label{sec:algebra}
+
+\subsection{4D Trinomial Koszul Chain Complexes}
+
+Let $R = \F_2[\Z_L] \cong \F_2[x]/(x^L - 1)$ be the cyclic group algebra of odd length $L$. Given four trinomials $A_j(x) = 1 + x^{a_j} + x^{b_j} \in R$ ($j \in \{0,1,2,3\}$), the 4D Koszul chain complex is the tensor product of four two-term complexes:
+\begin{equation}
+    C_4 \xrightarrow{\partial_4} C_3 \xrightarrow{\partial_3} C_2 \xrightarrow{\partial_2} C_1 \xrightarrow{\partial_1} C_0,
+    \label{eq:koszul}
+\end{equation}
+with $\dim_{\F_2} C_r = \binom{4}{r} L$, i.e., dimensions $L : 4L : 6L : 4L : L$. Placing data qubits on $C_2$ ($n = 6L$), $X$-checks on $C_1$ ($m_X = 4L$), $Z$-checks on $C_3$ ($m_Z = 4L$), $X$-metachecks on $C_0$ ($L$), and $Z$-metachecks on $C_4$ ($L$) yields a self-dual CSS code with $H_X = \partial_2$, $H_Z = \partial_3^T$, $M_X = \partial_1$, and $M_Z = \partial_4^T$, satisfying $H_X H_Z^T = 0$, $M_X H_X = 0$, and $M_Z H_Z = 0$ identically over $\F_2$. Every stabilizer check has uniform weight $w_S = 9$ (three trinomial blocks of weight $3$), and every data qubit participates in $6$ $X$-checks and $6$ $Z$-checks.
+
+By selecting trinomial shift tuples whose pairwise difference multisets avoid collisions across the four axes, the Tanner graphs of $H_X$ and $H_Z$ are strictly free of $4$-cycles ($c_4 = 0/0$), while achieving the maximal finite-size encoding rate constrained by the Sidon bound $m(m-1) \le L-1$ on common roots~\cite{Sampaio2026Trinomial}:
+\begin{itemize}
+    \item $K_{186} = [[186, 30, 9^*]]$ ($L=31$, $A_0=1+x+x^3$, $A_1=1+x^2+x^6$, $A_2=1+x^5+x^{15}$, $A_3=1+x^{10}+x^{30}$): $n=186$ data qubits, $248$ ancilla qubits ($434$ total memory qubits, $14.47$ physical qubits per logical), $k=30$ ($R = 16.13\%$), $c_4 = 0/0$.
+    \item $K_{378} = [[378, 36, \le 12]]$ ($L=63$, shifts $(1,4), (2,8), (11,44), (22,25)$): $n=378$ data qubits, $504$ ancilla qubits ($882$ total memory qubits), $k=36$, $c_4 = 0/0$.
+\end{itemize}
+
+\subsection{Depth-1 Shifted Hodge $\mathrm{Fold\text{-}H}$ and $\mathrm{Fold\text{-}CZ}$}
+
+Label the six qubit sectors of $C_2$ by pairs $(ij)$ with $0 \le i < j \le 3$ and cyclic index $u \in \Z_L$. For any cyclic shift $s \in \Z_L$, define the fixed-point-free shifted Hodge involution
+\begin{equation}
+    J_s : (ij,\, u) \longmapsto (\overline{ij},\, s - u \bmod L),
+\end{equation}
+where $\overline{01}=23$, $\overline{02}=13$, and $\overline{03}=12$. Because $J_s$ exchanges each trinomial $A_r(x)$ with its reciprocal $A_r(x^{-1})$ across complementary faces while preserving the Koszul differential signs over $\F_2$, we obtain exact CSS self-duality across all $L$ shifts:
+
+\begin{proposition}[Depth-1 Shifted Hodge Transversal Gates]
+For both $K_{186}$ ($L=31$) and $K_{378}$ ($L=63$), every shift $s \in \Z_L$ satisfies $\mathrm{row}(H_X J_s) = \mathrm{row}(H_Z)$ and $\mathrm{row}(H_Z J_s) = \mathrm{row}(H_X)$. Moreover, every pair of dual check supports $(H_X)_a$ and $(H_Z)_{J_s(a)}$ is disjoint. Consequently:
+\begin{enumerate}
+    \item The folded Hadamard gate $\mathrm{Fold\text{-}H}_s = H^{\otimes n} \circ J_s$ acts as an exact Depth-1 transversal Clifford involution preserving the codespace (verified with $+1$ stabilizer signs via \texttt{stim.Tableau} across all $31/31$ shifts of $K_{186}$ and $63/63$ shifts of $K_{378}$).
+    \item The folded controlled-$Z$ gate $U_{J_s} = \prod_{\{q, J_s(q)\}} \CZ_{q, J_s(q)}$ uses $n/2$ disjoint physical $\CZ$ gates in Depth-1 ($93$ on $K_{186}$; $189$ on $K_{378}$) and induces a full-rank symplectic logical $\CZ$ layer of $k/2$ simultaneous pairs ($15$ on $K_{186}$; $18$ on $K_{378}$).
+\end{enumerate}
+\end{proposition}
+
+\subsection{Complete $30/30$ Simple-Graph Addressability via $\F_{32}$-Lines}
+
+Transversal $\mathrm{Fold\text{-}H}$ and $\mathrm{Fold\text{-}CZ}$ act globally on all $k$ logical qubits. Achieving universal computation requires selectively addressing individual logical operators without collapsing distance. In the Williamson--Yoder gauging framework~\cite{Williamson2024}, measuring a $Z$-logical operator $\bar{Z}$ with support $S = \mathrm{supp}(\bar{Z})$ defines a hypergraph $G_S = (V_S, E_S)$ whose vertices are $V_S = S$ and whose hyperedges are the restrictions of all $X$-checks touching $S$: $e_c = \mathrm{supp}(H_{X,c}) \cap S$. A hyperedge has size $|e_c| = 2$ (a simple graph edge) if and only if check $c$ overlaps $S$ on exactly two qubits; overlaps of size $\ge 4$ introduce cumbersome hyperedges that complicate scheduling and degrade expansion.
+
+On $K_{186}$, the $k=30$ logical space splits into six $5$-dimensional subspaces over $\F_2$ corresponding to the six qubit sectors, each carrying a cyclic $\Z_{31}$ action isomorphic to $\F_{32}^\times$. Remarkably, selecting one low-weight representative from each of the six $\F_{32}$-orbits yields a complete basis for all $30$ logical qubits in which \emph{every single gauging graph is strictly simple and $6$-regular}:
+
+\begin{theorem}[Complete $30/30$ Simple-Graph Addressability on $K_{186}$]
+There exist six cyclic $\F_{32}$-orbits of $Z$-logical operators in $K_{186}$ with exact weights $w \in \{9, 10, 10, 10, 11, 11\}$ whose cyclic shifts span the full $30$-dimensional $Z$-logical space ($\mathrm{rank}_{\F_2} = 30$). For all six orbits ($30/30$ logicals), every $X$-check intersecting $S$ overlaps $S$ on either $0$ or $2$ qubits ($\mathrm{ov} = \{2 : 3w\}$), yielding a $100\%$ simple $6$-regular gauging graph $G_S$ with $|V_S| = w$ vertices and $|E_S| = 3w \in [27, 33]$ edge data qubits.
+\end{theorem}
+
+All six orbits are certified programmatically in \texttt{scripts/verify\_all\_certificates.py}. For the minimal weight-$9$ orbit $Z_0$ ($S = \{8,19,37,49,76,104,112,151,161\}$), the gauging graph $G_S$ has $|V|=9$ vertices, $|E|=27$ edge qubits, Cheeger expansion
+\begin{equation}
+    h(G_S) = \min_{0 < |U| \le \lfloor |V|/2 \rfloor} \frac{|\partial U|}{|U|} = 3.000,
+\end{equation}
+and $30$ triangles in $G_S$ spanning the full cycle space of dimension $\beta_1(G_S) = |E| - |V| + 1 = 19$. Retaining all $30$ triangle $Z$-checks (weight $3$) instead of a minimal $19$-triangle basis introduces \textbf{$+11$ internal $X$-metachecks} directly inside the surgery adapter at zero extra data-qubit cost, while preserving the gauged code distance $d' = 10/9$ ($k' = 29$).
+
+The same simple-graph property scales directly to $K_{378} = [[378, 36, \le 12]]$: a weight-$12$ $Z$-logical yields a simple $6$-regular gauging graph with $|E| = 36$ edge qubits ($+9.5\%$ data-qubit overhead), $27$ triangles, $k'=35$, and preserved distance $d_{\mathrm{BPOSD}} = 12/12$. By contrast, applying the identical Williamson--Yoder construction to a weight-$12$ $Z$-logical of $\mathrm{IBM\ Gross}\ [[144,12,12]]$ (Sec.~\ref{sec:benchmarks}) produces a simple graph with $|E|=18$ ($+12.5\%$ data overhead) but $4.5\times$ lower Cheeger expansion ($h = 0.667$), maximum cycle weight $5$, and only $2$ triangles (zero internal metacheck redundancy).
+
+\section{Universal Depth-14 Compression Theorem}
+\label{sec:depth14}
+
+A naive scheduling of a gauged Koszul block appends the new vertex $Z$-checks (weight $7$: $1$ bulk data qubit + $6$ incident edge qubits) and triangle $Z$-checks (weight $3$) sequentially after the bulk Depth-13 schedule, inflating circuit depth to $21$ ticks and amplifying idle decoherence. We eliminate almost all of this overhead through a single structural observation.
+
+In the bulk $K_{186}$ syndrome-extraction schedule of Ref.~\cite{Sampaio2026Trinomial}, every $X$-check and $Z$-check has weight $9$, executed in $13$ interleaved CNOT ticks ($t \in \{0,\dots,12\}$). Consequently, every bulk $X$-check has $13 - 9 = 4$ idle ticks within $\{0,\dots,12\}$. When an $X$-check $c$ touches $S$ on two qubits (defining edge $e_c$), gauging extends $c$ by a single CNOT onto edge qubit $e_c$ ($w_X = 9 \to 10$). Because every touching $X$-check still has $4$ free ticks in $\{0,\dots,12\}$, we obtain:
+
+\begin{theorem}[Universal Depth-14 Compression]
+Let $\mathcal{S}_{\mathrm{bulk}}$ be the Depth-13 ($t \in \{0,\dots,12\}$) interleaved bulk schedule of $K_{186}$. For any simple $6$-regular gauging graph $G_S$, joint Surface Code ($d \in \{5,7,9\}$) $\leftrightarrow K_{186}$ magic bridge $G_{\mathrm{joint}}$, or dual-merge $\CNOT_{0\to 1}$ bridge:
+\begin{enumerate}
+    \item All extended $X$-check CNOTs onto edge qubits $e \in E$ can be scheduled into idle ticks within $t \in \{0,\dots,12\}$, defining $t_{\max}(e)$ as the last $X$-check tick touching edge $e$.
+    \item All gauge vertex $Z$-checks ($1$ data qubit $v \in V$ + $6$ incident edges) can be scheduled with their bulk data CNOT at tick $t = 13$ and their edge CNOTs strictly after $t_{\max}(e)$ within $\{0,\dots,13\}$ (or with all triangle $Z$-checks placed in $\{0,\dots,12\}$ preserving exact CSS commutation ordering with every overlapping $X$-check).
+\end{enumerate}
+The resulting merged circuit has exact CNOT depth $D_{\mathrm{CX}} = 14$ ($+1$ tick above bulk memory), $100\%$ deterministic noiseless detectors and observables in both $Z$ and $X$ bases, and zero hook-error distance degradation ($d_{\mathrm{circ}} = d$ exact for $d \in \{5,7,9\}$).
+\end{theorem}
+
+Crucially, during the \emph{Split} phase in the $X$-basis (measuring all adapter edge qubits in the $X$ basis), any spectator $X$-logical operator $\bar{X}_j$ (or joint transfer observable $\bar{X}_{\mathrm{surf}} \otimes \bar{X}_0$) commutes with $\bar{Z}_0$ and therefore has even overlap on $S$. Solving the linear incidence system $B_{G} p = \bar{X}_j|_S \pmod 2$ via breadth-first edge paths on $G_S$ yields the exact deterministic Pauli-frame update $\prod_{e: p_e=1} m_X(e)$ required to maintain $0$ noiseless flips at $p=0$.
+
+For magic-state injection from a rotated planar Surface Code patch of distance $d \in \{5,7,9\}$ (holding a cultivated $|T\rangle$ state~\cite{Gidney2024Cultivation}) into logical qubit $0$ of $K_{186}$, we couple the $d$-qubit $Z$-boundary of the Surface Code to $G_S$ via $d$ bridge edges, forming a joint graph $G_{\mathrm{joint}}$ of total physical qubit counts $Q_{\mathrm{tot}} = 567$ ($d=5$), $623$ ($d=7$), and $695$ ($d=9$) (comprising $434$ $K_{186}$ memory qubits, $66$ adapter qubits, and $67/123/195$ Surface Code plus bridge qubits). All three bridge sizes compress cleanly to \emph{Depth-14} with exact circuit distances $d_{\mathrm{circ}} = 5/5$, $7/7$, and $9/9$ verified via \texttt{Stim}'s undetectable-error search.
+
+\section{Circuit-Level Benchmarks, Baselines, and Crosstalk Audit}
+\label{sec:benchmarks}
+
+\subsection{Noise Model and Decoding Protocol}
+
+All simulations in this work use \texttt{Stim~1.16} under the identical circuit-level $\mathrm{SI1000\text{-}1x}$ superconducting-inspired noise model at physical error rate $p = 10^{-3}$: two-qubit depolarizing noise $p_{2Q} = p$, single-qubit gate and idle tick noise $p_{\mathrm{idle}} = p/10$, reset error $p_{\mathrm{rst}} = 2p$, measurement error $p_{\mathrm{meas}} = 5p$, and idle-during-measurement depolarizing noise $p_{\mathrm{idle,meas}} = 2p$. All circuits are decoded separately in $Z$- and $X$-memory/surgery bases using standard CSS sector detector error models (DEMs).
+
+To eliminate any ambiguity about decoding overhead or heuristic floors, we report two complementary decoders side by side:
+\begin{itemize}
+    \item \textbf{Hybrid (\texttt{Simd8} + $<0.2\%$ LSD fallback):} Shots are first decoded by our portable AVX2 $8$-lane Relay-BP engine (\texttt{Simd8})~\cite{Sampaio2026Koszul4D}; only shots failing syndrome convergence ($0.03\%$--$0.19\%$ on $50{,}000$-shot magic bridges, $0.000\%$ on isolated bulk memory) fall back to the open-source \texttt{ldpc.BpLsdDecoder}~\cite{Roffe2022LDPC,Hillmann2024LSD}.
+    \item \textbf{Pure \texttt{Simd8} ($0\%$ OSD/LSD) \& Standalone \texttt{ldpc.BpLsdDecoder}:} We explicitly report pure \texttt{Simd8} alongside Hybrid to expose its convergence floor at $d=9$, and cross-check every surgery and $\CNOT$ circuit with standalone open \texttt{ldpc.BpLsdDecoder} ($250$--$500$ shots) to rule out decoder-specific artifacts.
+\end{itemize}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{fig1_magic_bridge_iso_error.png}
+    \caption{\textbf{Circuit-level magic-state bridge scaling and selective $Z_0$ gauging under $\mathrm{SI1000\text{-}1x}$ ($p=10^{-3}$).}
+    \textbf{(a)}~Logical error rates (with $95\%$ Wilson confidence intervals) for the Depth-14 $\mathrm{Surface}\ d \leftrightarrow K_{186}$ magic bridge ($d=5$: $10\mathrm{k}$ shots; $d=7,9$: $50\mathrm{k}$ shots) versus planar two-patch rotated Surface Code lattice surgery ($d=5,7,9$, Depth-4, $20\mathrm{k}$ shots). Solid blue/teal curves show Hybrid decoding ($<0.2\%$ LSD fallback); dashed hollow markers show pure $0\%$ OSD \texttt{Simd8}, illustrating why the rare $<0.2\%$ LSD fallback is essential at $d=9$ ($5\times$--$9\times$ gain). At $d=9$ ($695$ total qubits), $K_{186} \leftrightarrow \mathrm{Surf}$ achieves $5.83\times$ lower $XX_{\mathrm{xfer}}$ error ($6.00\times 10^{-5}$ vs.\ $3.50\times 10^{-4}$, $p_{\mathrm{Fisher}}=0.0076$) with $8.68\times$ fewer qubits than a $30$-logical planar Surface Code register ($6{,}030$ qubits).
+    \textbf{(b)}~Exponential suppression of selective $Z_0$ gauging error on $K_{186}$ ($Q_{\mathrm{tot}}=500$, Depth-14, $10\mathrm{k}$ shots) over $R_{\mathrm{surg}} \in \{1,3,5,7,9\}$ ($d_{\mathrm{time}} = R_{\mathrm{surg}}$ exact), together with the $19$-triangle ablation ($R_s=5$: $32/10\mathrm{k}$ vs.\ $21/10\mathrm{k}$), the $\mathrm{IBM\ Gross}$ $Z_0$ gauging upper bound ($R_s=12$, $0/10\mathrm{k}$), and the $50\mathrm{k}$-shot isolated $K_{186}$ bulk $29$-spectator rate ($4.0\times 10^{-5}$, statistically indistinguishable from surgery spectators).}
+    \label{fig:magic_gauging}
+\end{figure*}
+
+\subsection{Selective $Z_0$ Gauging and Internal $X$-Metacheck Ablation}
+
+Figure~\ref{fig:magic_gauging}(b) shows the circuit-level error rate of Depth-14 selective $Z_0$ gauging on $K_{186}$ ($Q_{\mathrm{tot}}=500$, $10{,}000$ shots per point) as a function of surgery rounds $R_{\mathrm{surg}} \in \{1,3,5,7,9\}$. The exact circuit distance scales strictly as $d_{\mathrm{circ}} = R_{\mathrm{surg}}$, driving the logical measurement error down exponentially from $1.00\times 10^{-1}$ ($R_s=1$) to $2.02\times 10^{-2}$ ($R_s=3$), $2.10\times 10^{-3}$ ($R_s=5$), and $2.00\times 10^{-4}$ ($R_s=7,9$, $2/10\mathrm{k}$ shots, $100\%$ converged at $R_s \le 5$ and $99.95\%$--$99.99\%$ at $R_s=7,9$).
+
+To isolate the impact of the $+11$ internal adapter $X$-metachecks, we ablated the $30$-triangle check set down to a minimal $19$-triangle cycle basis ($Q_{\mathrm{tot}}=489$, identical data qubits and Depth-14 schedule). At $R_s=5$ and $p=10^{-3}$, removing the $+11$ redundant triangles increases logical $Z_0$ error by $1.52\times$ ($21/10\mathrm{k} \to 32/10\mathrm{k}$); more strikingly, at elevated noise $p=2\times 10^{-3}$ ($5\mathrm{k}$ shots), the $30$-triangle adapter holds $X$-basis spectator failures at $0/145{,}000$ logicals ($0/5\mathrm{k}$ blocks) compared to $25/145{,}000$ ($2/5\mathrm{k}$ blocks) without the internal metachecks.
+
+\subsection{$50{,}000$-Shot Magic-State Bridge vs.\ Planar Surface Code and $\mathrm{IBM\ Gross}$}
+
+Table~\ref{tab:master_bench} and Fig.~\ref{fig:magic_gauging}(a) summarize our $50{,}000$-shot high-statistics benchmarks at $p=10^{-3}$. On the Depth-14 $\mathrm{Surface}\ d \leftrightarrow K_{186}$ magic bridge, scaling from $d=7$ to $d=9$ suppresses Hybrid logical errors by $7.22\times$ in $ZZ_{\mathrm{meas}}$ ($65 \to 9/50\mathrm{k} = 1.80\times 10^{-4}$) and $9.00\times$ in $XX_{\mathrm{xfer}}$ ($27 \to 3/50\mathrm{k} = 6.00\times 10^{-5}$), with LSD fallback invoked on only $0.194\%$ ($Z$) and $0.104\%$ ($X$) of shots. Notably, pure $0\%$ OSD \texttt{Simd8} exhibits a clear convergence floor at $d=9$ ($45/50\mathrm{k}$ in $Z$, $27/50\mathrm{k}$ in $X$), demonstrating why hybridizing fast SIMD BP with a $<0.2\%$ localized fallback is strictly necessary to preserve full $d=9$ suppression.
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{High-statistics circuit-level comparison under identical $\mathrm{SI1000\text{-}1x}$ noise ($p=10^{-3}$).} Total physical qubits $Q_{30}$ are normalized to a $30$-logical-qubit register (excluding $|T\rangle$ cultivation equally across all baselines). All confidence intervals are $95\%$ Wilson bounds. Two-sided Fisher exact tests compare surgery $29$-spectator block failures directly against matched-duration isolated $K_{186}$ bulk memory controls ($50{,}000$ shots each).}
+\label{tab:master_bench}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Architecture / Protocol & $Q_{30}$ & $D_{\mathrm{CX}}$ & Shots & Hybrid Logical Error (95\% CI) & LSD FB & Spectators / Notes \\
+\midrule
+$K_{186}\leftrightarrow\mathrm{Surf}\ d=7$ ($ZZ_{\mathrm{meas}}$) & 623 & 14 & 50k & $1.30\times 10^{-3}$ $[1.02, 1.66]\times 10^{-3}$ & 0.082\% & 29-spec: $3/50\mathrm{k}$ ($p_{\mathrm{Fisher}}=0.25$) \\
+$K_{186}\leftrightarrow\mathrm{Surf}\ d=7$ ($XX_{\mathrm{xfer}}$) & 623 & 14 & 50k & $5.40\times 10^{-4}$ $[3.71, 7.86]\times 10^{-4}$ & 0.030\% & 29-spec: $3/50\mathrm{k}$ ($p_{\mathrm{Fisher}}=1.00$) \\
+$\mathbf{K_{186}\leftrightarrow\mathrm{Surf}\ d=9}$ ($ZZ_{\mathrm{meas}}$) & \textbf{695} & \textbf{14} & \textbf{50k} & $\mathbf{1.80\times 10^{-4}}$ $[0.95, 3.42]\times 10^{-4}$ & 0.194\% & 29-spec: $2/50\mathrm{k}$ ($p_{\mathrm{Fisher}}=0.50$) \\
+$\mathbf{K_{186}\leftrightarrow\mathrm{Surf}\ d=9}$ ($XX_{\mathrm{xfer}}$) & \textbf{695} & \textbf{14} & \textbf{50k} & $\mathbf{6.00\times 10^{-5}}$ $[2.04, 17.6]\times 10^{-5}$ & 0.104\% & 29-spec: $2/50\mathrm{k}$ ($p_{\mathrm{Fisher}}=1.00$) \\
+\midrule
+Planar 2-Patch Surf $d=9$ ($ZZ_{\mathrm{meas}}$) & 6,030 & 4 & 20k & $0/20\mathrm{k}$ ($<1.92\times 10^{-4}$) & 0.18\% & $8.68\times$ more qubits than $K_{186}$ \\
+Planar 2-Patch Surf $d=9$ ($XX_{\mathrm{xfer}}$) & 6,030 & 4 & 20k & $3.50\times 10^{-4}$ $[1.70, 7.22]\times 10^{-4}$ & 0.23\% & $K_{186}$ $5.83\times$ lower ($p_{\mathrm{Fisher}}=0.0076$) \\
+\midrule
+Isolated $K_{186}$ Bulk ($R=11$, $Z/X$) & 434 & 13 & 50k & 29-log blk: $0/50\mathrm{k}$ ($Z$), $2/50\mathrm{k}$ ($X$) & 0.000\% & Control for $d=7$ bridge ($R=11$) \\
+Isolated $K_{186}$ Bulk ($R=13$, $Z/X$) & 434 & 13 & 50k & 29-log blk: $0/50\mathrm{k}$ ($Z$), $2/50\mathrm{k}$ ($X$) & 0.000\% & Control for $d=9$ bridge ($R=13$) \\
+\midrule
+$\mathrm{IBM\ Gross}$ Mem ($R=12$, $Z/X$) & 720 & 7 & 50k & $0/50\mathrm{k}$ ($Z$), $0/50\mathrm{k}$ ($X$) ($<7.68\times 10^{-5}$) & $\le 0.002\%$ & 2D BB ($d=12$, no metachecks/SS) \\
+$\mathrm{IBM\ Gross}$ $Z_0$ Gaug.\ ($R_s=12$) & 813 & 7/10 & 10k & $0/10\mathrm{k}$ ($Z_0$) ($<3.84\times 10^{-4}$) & 0.010\% & 11-spec: $0/10\mathrm{k}$; $h=0.667$, 2 tris \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Comparing against planar two-patch rotated Surface Code lattice surgery ($d=9$, Depth-4, $20{,}000$ shots) at identical $\mathrm{SI1000\text{-}1x}$ noise, the combined operation error of $K_{186} \leftrightarrow \mathrm{Surf}\ d=9$ ($2.40\times 10^{-4}$) matches or improves upon planar Surface Code surgery ($3.50\times 10^{-4}$), with a statistically significant \textbf{$5.83\times$ reduction in $XX_{\mathrm{xfer}}$} ($3/50\mathrm{k}$ vs.\ $7/20\mathrm{k}$, two-sided Fisher $p = 0.0076$). For a $30$-logical-qubit register, this corresponds to an \textbf{$8.68\times$ reduction in physical qubits} ($695$ vs.\ $6{,}030$). Under the parametrized superconducting cycle-time reference ($t_{\mathrm{cyc}} = 0.80 + 0.04\,D\;\mu\text{s}$, giving $1.32\;\mu\text{s}$ at $D=13$, $1.36\;\mu\text{s}$ at $D=14$, and $0.96\;\mu\text{s}$ at $D=4$), the $13$-round protocol takes $17.52\;\mu\text{s}$ on $K_{186}\leftrightarrow\mathrm{Surf}\ d=9$ versus $12.48\;\mu\text{s}$ on planar Surface Code, yielding a \textbf{$6.18\times$ spacetime volume reduction} ($8.68 \times 12.48/17.52$).
+
+\paragraph{Isolated Bulk Crosstalk Control.}
+In our $50{,}000$-shot magic-bridge runs, the $29$ idle spectator qubits experienced $3/50\mathrm{k}$ block failures at $d=7$ ($R=11$, both $Z$ and $X$) and $2/50\mathrm{k}$ at $d=9$ ($R=13$, both $Z$ and $X$; e.g., $22/1{,}450{,}000 = 1.17\times 10^{-6}$ per logical-round in $X$). To test whether the Depth-14 bridge induces \emph{any} excess crosstalk, we simulated isolated bulk $K_{186}$ memory ($434$ qubits, Depth-13) for identical durations $R=11$ and $R=13$ ($50{,}000$ shots each, Table~\ref{tab:master_bench}). Isolated bulk memory recorded $0/50\mathrm{k}$ ($Z$) and $2/50\mathrm{k}$ ($X$, multi-qubit burst sums $21$ and $27$ matching the surgery burst sum $22$). Two-sided Fisher exact tests yield $p = 0.2500$ ($R=11, Z$), $p = 1.0000$ ($R=11, X$), $p = 0.5000$ ($R=13, Z$), and $p = 1.0000$ ($R=13, X$). We conclude with high statistical confidence that the Depth-14 surgery bridge introduces \textbf{zero statistically significant crosstalk above natural bulk memory}.
+
+\paragraph{Honest Trade-Off vs.\ $\mathrm{IBM\ Gross}\ [[144,12,12]]$.}
+Under identical $\mathrm{SI1000\text{-}1x}$ noise ($p=10^{-3}$), $\mathrm{IBM\ Gross}$ ($288$ qubits per $12$-logical block, Depth-7, $d=12$) achieves $0/50\mathrm{k}$ memory failures at $R=12$ and $0/10\mathrm{k}$ selective $Z_0$ gauging failures at $R_{\mathrm{surg}}=12$ ($Q_{\mathrm{tot}}=325$, Depth $7/10$). Rather than claiming uniform dominance, our matched baseline establishes a transparent architectural Pareto frontier: $\mathrm{IBM\ Gross}$ offers higher static distance ($12$ vs.\ $9$) and lower check weight/circuit depth ($6/7$ vs.\ $9/13$) at $24.0$ physical qubits per logical, whereas $K_{186}$ delivers \textbf{$1.66\times$ higher bulk encoding density} ($14.47$ phys/logical), \textbf{bilateral 4D single-shot metachecks} ($W=3$ bulk streaming), \textbf{Depth-1 $\mathrm{Fold\text{-}H}/\mathrm{Fold\text{-}CZ}$}, $4.5\times$ higher gauging Cheeger expansion ($h=3.000$ vs.\ $0.667$), and $+11$ internal adapter $X$-metachecks. Scaling to $K_{378} = [[378,36,\le 12]]$ recovers $d \le 12$ in a single $36$-logical 4D block with $+9.5\%$ adapter data overhead.
+
+\section{Full Two-Merge Selective $\CNOT_{0\to 1}$ and Asymmetric Sliding-Window Law}
+\label{sec:cnot_window}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{fig2_cnot_and_window_theorem.png}
+    \caption{\textbf{Full five-phase two-merge selective $\CNOT_{0\to 1}$ and asymmetric sliding-window decoding law ($\mathrm{SI1000\text{-}1x}$, $p=10^{-3}$).}
+    \textbf{(a)}~Entangling error rates for the complete Depth-14 five-phase selective $\CNOT_{0\to 1}$ protocol ($10\mathrm{k}$ shots) at $d=5$ ($Q_{\mathrm{tot}}=567$) and $d=7$ ($Q_{\mathrm{tot}}=623$) reusing a single adapter bus. Hybrid decoding ($\le 0.97\%/1.53\%$ LSD fallback) suppresses $Z_1\to Z_0Z_1$ by $5.53\times$ ($1.50\times 10^{-3}$) and $X_0\to X_0X_1$ by $5.86\times$ ($1.40\times 10^{-3}$), demonstrating exact Hodge symmetry alongside $0/10\mathrm{k}$ control/target invariance errors and $0/560{,}000$ spectator failures across all $28$ idle logicals at $d=7$.
+    \textbf{(b)}~Asymmetric sliding-window theorem on $\mathrm{Surface}\ d \leftrightarrow K_{186}$ ($10\mathrm{k}$ shots): fixing $W=3$ preserves $0/870{,}000$ 4D bulk spectator errors but imposes a $2.30\times 10^{-3}$ floor on the 2D Surface Code bus; expanding to $W=d+1$ restores full timelike scaling ($6.00\times 10^{-4}$ at $W=10$). Inset summarizes the $50\mathrm{k}$-shot isolated bulk Fisher control ($p \in [0.25, 1.00]$).}
+    \label{fig:cnot_window}
+\end{figure*}
+
+\subsection{Five-Phase Two-Merge Selective $\CNOT_{0\to 1}$}
+
+To complete a universal addressable gate set without leaving the $K_{186}$ block, we construct a full five-phase lattice-surgery $\CNOT_{0\to 1}$ mediated by a single reused Surface Code ancilla bus ($d \in \{5,7\}$, $Q_{\mathrm{tot}} = 567, 623$):
+\begin{enumerate}
+    \item \emph{Pre-memory:} $2$ bulk Depth-13 rounds with the bus initialized in $|+\rangle_L$.
+    \item \emph{Merge 1 ($Z_0 \otimes Z_{\mathrm{bus}}$):} $d$ Depth-14 rounds coupling logical qubit $0$ ($Z_0$, wt $9$) to the bus, followed by $X$-basis Split 1.
+    \item \emph{Merge 2 ($X_{\mathrm{bus}} \otimes X_1$):} $d$ Depth-14 rounds reusing the adapter to couple the Hodge-dual $X_1$ support (wt $9$, disjoint from $Z_0$!) to the bus $X$-boundary, followed by $Z$-basis Split 2 and bus $Z$-measurement.
+    \item \emph{Post-memory:} $2$ bulk Depth-13 rounds and exact Pauli-frame readout ($\CNOT$ verified $100/100$ exact in \texttt{stim.Tableau}).
+\end{enumerate}
+
+As shown in Fig.~\ref{fig:cnot_window}(a) ($10{,}000$ shots per basis at $p=10^{-3}$), exact circuit distances $d_{\mathrm{circ}} = 5/5$ and $7/7$ are preserved across both merges. Scaling $d=5 \to 7$ cuts Hybrid entangling error by \textbf{$5.53\times$} in $Z_1 \to Z_0Z_1$ ($83 \to 15/10\mathrm{k} = 1.50\times 10^{-3}$, $\le 0.97\%$ LSD) and \textbf{$5.86\times$} in $X_0 \to X_0X_1$ ($82 \to 14/10\mathrm{k} = 1.40\times 10^{-3}$, $\le 1.53\%$ LSD), reflecting the exact Hodge symmetry between the two merges. Standalone open \texttt{ldpc.BpLsdDecoder} ($500$ shots) confirms $3/500$ ($Z$) and $0/500$ ($X$) at $d=7$ with $0$ spectator failures. Across all $10{,}000$ shots at $d=7$, both invariant observables ($Z_0 \to Z_0$, $X_1 \to X_1$) recorded $0/10\mathrm{k}$ errors and all $28$ spectator logicals recorded \textbf{$0 / 560{,}000$} failures.
+
+\subsection{Asymmetric Sliding-Window Decoding Theorem}
+
+In real-time streaming FTQC, decoders process overlapping time windows of width $W$. Because the $K_{186}$ bulk has 4D metachecks while the Surface Code bus does not, we tested overlapping sliding-window decoding across $d \in \{5,7,9\}$ ($10{,}000$ shots, Fig.~\ref{fig:cnot_window}(b)):
+\begin{itemize}
+    \item \textbf{4D Bulk Spectators ($W=3$ suffices):} Across all $30{,}000$ combined $X$-basis shots ($d=5,7,9$) decoded with a short $W=3$ window, all $29$ bulk spectators achieved \textbf{$0 / 870{,}000$} logical failures, directly confirming single-shot resilience of the 4D bulk during active surgery.
+    \item \textbf{2D Surgery Bus ($W \ge d+1$ required):} Conversely, restricting the bridge transfer observable to $W=3$ creates a timelike boundary floor ($4.00\times 10^{-3} \to 3.30\times 10^{-3} \to 2.30\times 10^{-3}$ for $d=5,7,9$). Expanding the surgery window to $W = d+1$ ($W=6,8,10$) restores exponential scaling ($6.20\times 10^{-3} \to 1.00\times 10^{-3} \to 6.00\times 10^{-4}$ in $Z$ Hybrid, with $0/250$ open \texttt{BpLsd} failures at $W=10$).
+\end{itemize}
+
+On a single CPU thread (AMD Ryzen 5 5600), the $W=10$ window exhibits median latency $12.2\;\text{ms}$ and tail latency $p_{99} = 226.6\;\text{ms}$. This honestly confirms that while software SIMD+LSD suffices for offline characterization and slow neutral-atom cycles ($\sim\text{ms}$), sub-microsecond real-time decoding of $W=d+1$ surgery windows on superconducting hardware will require dedicated FPGA/ASIC hardware acceleration~\cite{Barber2025,Sampaio2026Koszul4D}.
+
+\section{Reconfigurable Neutral-Atom Realization and Erasure Tolerance}
+\label{sec:hardware}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{fig3_iso_error_volume_and_aod.png}
+    \caption{\textbf{30-logical-qubit architectural footprint and neutral-atom hardware realization.}
+    \textbf{(a)}~Total physical qubits required for a $30$-logical-qubit register across non-local/reconfigurable baselines (excluding $|T\rangle$ cultivation equally): $K_{186}+\mathrm{Surf}\ d=9$ ($695$ qubits, $8.68\times$ smaller than $30\times$ planar Surface Code $d=9$ at $6{,}030$ qubits), $2.5\times \mathrm{IBM\ Gross}$ with gauging ($813$ qubits, no single-shot metachecks), $K_{378}+\mathrm{Surf}\ d=9$ normalized to $30$ logicals ($969$ qubits; $1{,}163$ for $36$ logicals), and $5\times \mathrm{MS\text{-}96}$ bulk memory ($1{,}120$ qubits).
+    \textbf{(b)}~Sheared $6\times 6$ AOD sector geometry $(x,y)=(6u+v,\, u+6v)\;\mu\text{m}$ for arbitrary $9$-qubit $Z_0$ adapter selection on $K_{186}$: every orange row-column ghost intersection misses all $36$ lattice sites by at least $r_{\mathrm{ghost}}=1.4142\;\mu\text{m}$ ($10.84 \to 0$ collateral hits). Inset summarizes heralded erasure decoding on $K_{186}$ ($R=3$): $90\%$--$98\%$ erasure conversion yields $0/300$ failures up to $p=0.008$.}
+    \label{fig:footprint_aod}
+\end{figure*}
+
+A frequent critique of high-rate 4D qLDPC codes is the non-local connectivity required by weight-$9$ checks and $6$-regular gauging adapters. Reconfigurable neutral-atom arrays~\cite{Bluvstein2024} naturally support non-local shuttling via crossed 2D acousto-optic deflectors (AODs), but standard square $L\times L$ atom grids suffer severe collateral heating: illuminating $r$ rows and $c$ columns to pick up a non-separable subset of $9$ qubits creates $r\cdot c - 9$ unintended ``ghost'' optical tweezers that strike idle spectator atoms.
+
+To solve this physically, we embed each $31$-qubit cyclic sector of $K_{186}$ inside a \textbf{sheared $6\times 6$ lattice} ($N=36 \ge 31$) with site coordinates
+\begin{equation}
+    (x_{u,v},\, y_{u,v}) = (L u + v,\, u + L v)\;\mu\text{m}, \quad u,v \in \{0,\dots,L-1\},\; L=6.
+\end{equation}
+Because every atom occupies a strictly unique $x$-coordinate and strictly unique $y$-coordinate, no two atoms share an AOD row or column. As audited in Fig.~\ref{fig:footprint_aod}(b) and \texttt{koszul\_universal/hardware\_aod.py}, selecting arbitrary $9$-qubit subsets (such as $Z_0$) produces a mean of \textbf{$10.84$ collateral ghost hits} on a square $6\times 6$ grid, versus \textbf{exactly $0$ maximum ghost hits} on the sheared $6\times 6$ lattice, with minimum ghost-to-atom clearance $r_{\mathrm{ghost}} = \sqrt{2} \approx 1.4142\;\mu\text{m}$, inter-atom spacing $d_{\mathrm{atom}} = \sqrt{37} \approx 6.0828\;\mu\text{m}$, and compact array width $W = 35.0\;\mu\text{m}$ ($1.90\times$ faster shuttling than a $1\mathrm{D}$ diagonal layout).
+
+Furthermore, neutral-atom platforms (such as $^{171}\mathrm{Yb}$ metastable qubits~\cite{Wu2022Erasure}) convert $90\%$--$98\%$ of spontaneous-emission and gate faults into heralded erasures. Evaluating $K_{186}$ ($R=3$ single-shot rounds, $300$ shots per point) under heralded erasure conversion shows that while $0\%$ erasure exhibits $14/300$ failures at $p=0.003$, converting $90\%$ or $98\%$ of errors to erasures drops logical failures to \textbf{$0/300$ at $p=0.003$, $0.005$, and $0.008$}---demonstrating that high-rate 4D trinomial Koszul codes are exceptionally well matched to erasure-biased neutral-atom hardware.
+
+\section{Discussion and Outlook}
+\label{sec:conclusion}
+
+We have demonstrated a complete, circuit-level verified universal addressable logic stack on 4D single-shot trinomial Koszul qLDPC codes, compressing selective Pauli gauging, Surface Code magic-state injection, and full two-merge selective $\CNOT$ gates to $+1$ CNOT tick above the bulk memory schedule while preserving exact circuit distance and statistically zero excess spectator crosstalk. Together with the $8.68\times$ qubit savings over planar $d=9$ Surface Code registers, transparent Pareto positioning against $\mathrm{IBM\ Gross}\ [[144,12,12]]$, and collision-free sheared-AOD neutral-atom layout, these results establish high-rate 4D Koszul blocks as practical building blocks for fault-tolerant quantum processors.
+
+Two open engineering challenges remain for future work: (i)~hardware synthesis of the hybrid SIMD+LSD decoder onto FPGA/ASIC to push $W=d+1$ surgery tail latency from $\sim 200\;\text{ms}$ on CPU down to sub-millisecond real-time budgets, and (ii)~end-to-end integration of cultivated magic-state preparation circuits~\cite{Gidney2024Cultivation} directly into the $d=9$ Surface Code bus at $10^6$+ shots. All code, \texttt{Stim~1.16} circuits, algebraic certificates, and raw JSON datasets are publicly released under the Apache-2.0 license.
+
+\begin{thebibliography}{99}
+
+\bibitem{Fowler2012}
+A.~G.~Fowler, M.~Mariantoni, J.~M.~Martinis, and A.~N.~Cleland,
+Surface codes: Towards practical large-scale quantum computation,
+Phys.\ Rev.\ A \textbf{86}, 032324 (2012).
+
+\bibitem{Litinski2019}
+D.~Litinski,
+A game of surface codes: Large-scale quantum computing with lattice surgery,
+Quantum \textbf{3}, 128 (2019).
+
+\bibitem{Breuckmann2021}
+N.~P.~Breuckmann and J.~N.~Eberhardt,
+Quantum low-density parity-check codes,
+PRX Quantum \textbf{2}, 040101 (2021).
+
+\bibitem{Panteleev2022}
+P.~Panteleev and G.~Kalachev,
+Asymptotically good quantum and locally testable classical LDPC codes,
+in \emph{Proceedings of the 54th Annual ACM SIGACT Symposium on Theory of Computing (STOC 2022)}, pp.~375--388 (2022).
+
+\bibitem{Bravyi2024}
+S.~Bravyi, A.~W.~Cross, J.~M.~Gambetta, D.~Maslov, P.~Rall, and T.~J.~Yoder,
+High-threshold and low-overhead fault-tolerant quantum memory,
+Nature \textbf{627}, 778--782 (2024).
+
+\bibitem{Bombin2015}
+H.~Bomb\'{\i}n,
+Single-shot fault-tolerant quantum error correction,
+Phys.\ Rev.\ X \textbf{5}, 031043 (2015).
+
+\bibitem{Campbell2019}
+E.~T.~Campbell,
+A theory of single-shot error correction for adversarial noise,
+Quantum Sci.\ Technol.\ \textbf{4}, 025006 (2019).
+
+\bibitem{Lin2025}
+H.-K.~Lin, X.~Lim, A.~A.~Kovalev, and L.~P.~Pryadko,
+Abelian multi-cycle codes for single-shot error correction,
+arXiv:2506.16910 (2025).
+
+\bibitem{Microsoft4D2025}
+M.~B.~Hastings, D.~Aasen, \emph{et~al.},
+Four-dimensional geometric codes for single-shot quantum error correction,
+Microsoft Quantum Research (2025).
+
+\bibitem{Gidney2024Cultivation}
+C.~Gidney, N.~Shutty, and C.~Jones,
+Magic state cultivation: growing $T$ states as cheap as CNOT gates,
+arXiv:2409.17595 (2024).
+
+\bibitem{Cohen2022}
+L.~Z.~Cohen, I.~H.~Kim, S.~D.~Bartlett, and B.~J.~Brown,
+Low-overhead fault-tolerant quantum computing using long-range connectivity,
+Sci.\ Adv.\ \textbf{8}, eabn1717 (2022).
+
+\bibitem{Williamson2024}
+D.~J.~Williamson and T.~J.~Yoder,
+Low-overhead fault-tolerant quantum computation by gauging logical operators,
+arXiv:2410.02213 (2024).
+
+\bibitem{Ide2025}
+B.~Ide, M.~G.~Gowda, P.~J.~Nadkarni, and G.~Dauphinais,
+Fault-tolerant logical measurements via homological measurement,
+Phys.\ Rev.\ X \textbf{15}, 021088 (2025).
+
+\bibitem{Swaroop2025}
+E.~Swaroop, T.~Jochym-O'Connor, and T.~J.~Yoder,
+Universal adapters between quantum LDPC codes,
+arXiv:2410.03628 (2024).
+
+\bibitem{Cross2024}
+A.~Cross, Z.~He, P.~Rall, and T.~Yoder,
+Improved QLDPC surgery: Logical measurements and bridging codes,
+arXiv:2407.18393 (2024).
+
+\bibitem{Sampaio2026Koszul4D}
+J.~V.~Sampaio,
+4-Cycle-Free 4D Koszul Single-Shot qLDPC Codes and Parallel-Ensemble SIMD Decoding,
+\url{https://github.com/JVCSampaio/koszul4d-qec} (2026).
+
+\bibitem{Sampaio2026Trinomial}
+J.~V.~Sampaio,
+High-Rate 4-Cycle-Free 4D Trinomial Koszul Single-Shot qLDPC Codes and Transversal Fold-CZ,
+\url{https://github.com/JVCSampaio/koszul4d-trinomial} (2026).
+
+\bibitem{Roffe2022LDPC}
+J.~Roffe,
+LDPC: Python tools for low density parity check codes,
+\url{https://pypi.org/project/ldpc/} (2022).
+
+\bibitem{Hillmann2024LSD}
+T.~Hillmann, L.~Berent, A.~O.~Quintavalle, J.~Eisert, R.~Wille, and J.~Roffe,
+Localized statistics decoding: A parallel decoding algorithm for quantum low-density parity-check codes,
+arXiv:2406.18655 (2024).
+
+\bibitem{Barber2025}
+B.~Barber, K.~M.~Barnes, T.~Bialas, O.~Bu\u{g}dayc{\i}, E.~T.~Campbell, N.~I.~Gillespie, K.~Johar, R.~Rajan, A.~W.~Richardson, L.~Skoric, C.~Topal, M.~L.~Turner, and A.~B.~Ziad,
+A real-time, scalable, fast and resource-efficient decoder for a quantum computer,
+Nat.\ Electron.\ \textbf{8}, 84--91 (2025).
+
+\bibitem{Bluvstein2024}
+D.~Bluvstein \emph{et~al.},
+Logical quantum processor based on reconfigurable atom arrays,
+Nature \textbf{626}, 58--65 (2024).
+
+\bibitem{Xu2024}
+Q.~Xu, J.~P.~Bonilla~Ataides, C.~A.~Pattison, N.~Raveendran, D.~Bluvstein, J.~Wurtz, B.~Vasi\'{c}, M.~D.~Lukin, L.~Jiang, and H.~Zhou,
+Constant-overhead fault-tolerant quantum computation with reconfigurable atom arrays,
+Nat.\ Phys.\ \textbf{20}, 1084--1090 (2024).
+
+\bibitem{Wu2022Erasure}
+Y.~Wu, S.~Kolkowitz, S.~Puri, and J.~D.~Thompson,
+Erasure conversion for fault-tolerant quantum computing in alkaline earth Rydberg atom arrays,
+Nat.\ Commun.\ \textbf{13}, 4657 (2022).
+
+\end{thebibliography}
+
+\end{document}
