@@ -39,7 +39,7 @@ All primary curves use a **Hybrid decoder** (`99.8%+` AVX2 8-lane Relay-BP `Simd
 | **Isolated `K186` Bulk Control (`R=11, 13`)** | 434 | 13 | 50,000 | 29-log Z: `0/50k` (`R=11,13`); X: `2/50k` (`R=11,13`) | 0.000% | Proves **zero excess surgery crosstalk** ($p_{\mathrm{Fisher}} \ge 0.25$) |
 | **`IBM Gross [[144,12,12]]` Memory (`R=12`)** | 720 (2.5 blks) | 7 | 50,000 | `0/50k` Z (`< 7.68e-5`) / `0/50k` X (`< 7.68e-5`) | 0.000% / 0.002% | 2D BB (`d=12`, no metachecks / no single-shot) |
 | **`IBM Gross` Selective $Z_0$ Gauging (`R_s=12`)** | 813 (2.5 blks) | 7 / 10 | 10,000 | `0/10k` Z (`< 3.84e-4`); 11-spec: `0/10k` Z & X | 0.010% / 0.000% | $h = 0.667$ (`4.5×` lower than `K186`), `2` triangles (`0` X-meta) |
-| **`K378 [[378,36,<=12]]` $Z_0$ Gauging (`R_s=5,7,9`)** | 799 (`959` for 36 log) | **14** | 10,000 | `4.70e-3` $\to$ `8.00e-4` $\to$ **`1.00e-4`** (`47×` drop, `d_circ=5,7,9`) | $\le$ 0.020% | **35-spec: `0 / 60,000` blks (`0 / 2,100,000` log)**; $h = 2.000$ |
+| **`K378 [[378,36,<=12]]` $Z_0$ Gauging (`R_s=5,7,9`)** | 799 (`959` for 36 log) | **14** | 10,000/pt (60k tot) | `4.70e-3` $\to$ `8.00e-4` $\to$ **`1.00e-4`** (`47×` drop, `d_circ=5,7,9`) | $\le$ 0.020% | **35-spec: `0 / 60,000` blks (`0 / 2,100,000` log)**; $h = 2.000$ |
 
 ### 3. Asymmetric Sliding-Window Law (`data/lab13a_window_theorem.json`) & Erasure Tolerance (`data/lab16b2_erasure_threshold.json`)
 - **Sliding-Window Asymmetry:** Under `W = 3` sliding-window decoding, all 29 4D bulk spectators remain at **`0 / 870,000`** logical failures, while the 2D Surface Code bus develops a timelike floor (`2.30e-3` at $d=9$). Expanding the surgery window to $W = d + 1$ (`W = 10` at $d=9$) restores exponential suppression (`6.00e-4` Z Hybrid, single-thread CPU $p_{99} = 226.6\;\text{ms}$, motivating dedicated FPGA/ASIC decoding for real-time sub-ms latency).
@@ -60,10 +60,10 @@ koszul4d-universal-logic/
 │   ├── circuits.py          # Stim 1.16 SI1000-1x circuits (Gauging, Surface<->K186, 5-phase CNOT, 2-Patch Surf)
 │   └── hardware_aod.py      # Sheared LxL AOD lattice neutral-atom ghost-spot auditor
 ├── scripts/
-│   ├── verify_all_certificates.py  # End-to-end algebraic, Tableau, Depth-14 p=0, and AOD verifier (~22s)
+│   ├── verify_all_certificates.py  # End-to-end algebraic, Tableau, Depth-14 p=0, and AOD verifier (~31s)
 │   └── generate_paper_figures.py   # Reproduces all 3 publication-grade 300-DPI figures from data/*.json
 ├── tests/
-│   └── test_universal_suite.py     # 11 pytest unit & integration tests (0 warnings)
+│   └── test_universal_suite.py     # 12 pytest unit & integration tests (0 warnings)
 ├── data/                    # Audited raw JSON datasets (Labs 12F, 13A, 13B, 13C, 14, 15, 16A, 16B2)
 ├── paper/
 │   ├── koszul4d_universal_logic.tex       # Camera-ready revtex4-2 LaTeX manuscript (inline bibliography)
@@ -80,10 +80,10 @@ koszul4d-universal-logic/
 ```bash
 pip install -e ".[dev]"
 
-# 1. Run full unit & circuit determinism test suite (11 tests, ~23s)
+# 1. Run full unit & circuit determinism test suite (12 tests, ~31s)
 python -m pytest -W error -v
 
-# 2. Run complete algebraic, Stim Tableau, Depth-14 p=0, and sheared-AOD certificate verifier (~22s)
+# 2. Run complete algebraic, Stim Tableau, Depth-14 p=0, and sheared-AOD certificate verifier (~31s)
 python scripts/verify_all_certificates.py
 
 # 3. Regenerate all 3 publication figures from audited JSON datasets
