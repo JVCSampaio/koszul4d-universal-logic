@@ -170,7 +170,8 @@ Table~\ref{tab:master_bench} and Fig.~\ref{fig:magic_gauging}(a) summarize our $
 \centering
 \caption{\textbf{High-statistics circuit-level comparison under identical $\mathrm{SI1000\text{-}1x}$ noise ($p=10^{-3}$).} Total physical qubits $Q_{30}$ are normalized to a $30$-logical-qubit bare register (excluding $|T\rangle$ cultivation and planar routing overhead equally across all baselines; $^\dagger$bare planar Surface Code $d=9$ counts $30$ memory patches + $1$ injection bus patch of $2\cdot 9^2 - 1 = 161$ qubits each + $5$ surgery-seam qubits $= 4{,}996$, vs.\ $6{,}030$ with $+25\%$ Litinski planar routing). All confidence intervals are $95\%$ Wilson bounds. Two-sided Fisher exact tests compare surgery $29$-spectator block failures directly against matched-duration isolated $K_{186}$ bulk memory controls ($50{,}000$ shots each).}
 \label{tab:master_bench}
-\small
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
 Architecture / Protocol & $Q_{30}$ & $D_{\mathrm{CX}}$ & Shots & Hybrid Logical Error (95\% CI) & LSD FB & Spectators / Notes \\

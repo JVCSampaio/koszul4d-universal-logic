@@ -534,7 +534,7 @@ def make_fig3() -> None:
     # --- Panel (a): 30-Logical-Qubit Bare Footprint Comparison (apples-to-apples) ---
     labels = [
         "K186 + Surf d=9\n(4D SS, d=9*, Depth-14)",
-        "K378 Bulk (norm. 30q)\n(4D SS, d≤12, +9.5% adapt.)",
+        "K378 Bulk (norm. 30 log)\n(4D SS, d≤12, +9.5% adapt.)",
         "2.5× IBM Gross + Gauging\n(2D BB, d=12, Depth-7/10)",
         "5× MS-96 Bulk Only\n(4D SS, d=8*, Depth-8)",
         "30× Planar Surface d=9\n(Bare: 31×161+5, Depth-4)",
