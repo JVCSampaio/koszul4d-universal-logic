@@ -5,7 +5,7 @@
 
 **Universal Addressable Fault-Tolerant Logic on 4D Single-Shot Trinomial Koszul qLDPC Codes (`K186-Trinomial [[186, 30, 9*]]` & `K378 [[378, 36, <=12]]`)**
 
-*(Naming note: `K186-Trinomial` (`[[186, 30, 9*]]`) is the rate-optimal trinomial code from `koszul4d-trinomial`, distinct from the earlier $k=6$ binomial code `K186-Binomial` (`[[186, 6, 11]]`) in `koszul4d-singleshot-escape`.)*
+*(Naming note: `K186-Trinomial` (`[[186, 30, 9*]]`) is the rate-optimal trinomial code from `koszul4d-trinomial`, distinct from the earlier $k=6$ binomial code `K186-Binomial` (`[[186, 6, d_T ∈ [7, 11]]]`) in `koszul4d-singleshot-escape`.)*
 
 This repository provides the self-contained algebraic constructors, `Depth-14` circuit compilers, exact `Stim 1.16` verification suite, neutral-atom sheared-AOD hardware audits, audited Monte Carlo datasets (`SI1000-1x`), publication figures, and camera-ready `revtex4-2` LaTeX manuscript for universal addressable fault-tolerant logic on high-rate 4D single-shot Koszul qLDPC codes.
 
