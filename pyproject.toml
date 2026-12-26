@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "koszul4d-universal-logic"
-version = "0.1.0"
+version = "0.2.0"
 description = "Universal addressable fault-tolerant logic on 4D trinomial Koszul single-shot qLDPC codes (K186 and K378) via Depth-14 Williamson-Yoder gauging, Fold-H/Fold-CZ, and sheared AOD neutral-atom compilation."
 readme = "README.md"
 license = { text = "Apache-2.0" }

@@ -1,0 +1,434 @@
+{
+  "k378_depth14_gauging_si1000": {
+    "Rs5": {
+      "R_surg": 5,
+      "Q_tot": 959,
+      "depth": 14,
+      "Z": {
+        "shots": 10000,
+        "n_det": 2568,
+        "n_err": 37190,
+        "n_obs": 36,
+        "n_spec": 35,
+        "z0_simd8": 47,
+        "z0_hybrid": 47,
+        "z0_rate": 0.0047,
+        "z0_ci95": [
+          0.003536501767139378,
+          0.006243887018852858
+        ],
+        "spec_blk": 0,
+        "spec_blk_ci95": [
+          2.710505431213761e-20,
+          0.00038399837067659573
+        ],
+        "spec_sum": 0,
+        "lsd_fb_count": 0,
+        "lsd_fb_pct": 0.0,
+        "p50_us": 23813.0,
+        "p99_us": 52176.7,
+        "elapsed_s": 49.33,
+        "d_stim_ub": 5
+      },
+      "X": {
+        "shots": 10000,
+        "n_det": 2694,
+        "n_err": 37712,
+        "n_obs": 35,
+        "n_spec": 35,
+        "z0_simd8": 0,
+        "z0_hybrid": 0,
+        "z0_rate": 0.0,
+        "z0_ci95": [
+          2.710505431213761e-20,
+          0.00038399837067659573
+        ],
+        "spec_blk": 0,
+        "spec_blk_ci95": [
+          2.710505431213761e-20,
+          0.00038399837067659573
+        ],
+        "spec_sum": 0,
+        "lsd_fb_count": 0,
+        "lsd_fb_pct": 0.0,
+        "p50_us": 22322.4,
+        "p99_us": 36923.6,
+        "elapsed_s": 42.88
+      }
+    },
+    "Rs7": {
+      "R_surg": 7,
+      "Q_tot": 959,
+      "depth": 14,
+      "Z": {
+        "shots": 10000,
+        "n_det": 3096,
+        "n_err": 45522,
+        "n_obs": 36,
+        "n_spec": 35,
+        "z0_simd8": 9,
+        "z0_hybrid": 8,
+        "z0_rate": 0.0008,
+        "z0_ci95": [
+          0.0004054337198968799,
+          0.0015779502533866333
+        ],
+        "spec_blk": 0,
+        "spec_blk_ci95": [
+          2.710505431213761e-20,
+          0.00038399837067659573
+        ],
+        "spec_sum": 0,
+        "lsd_fb_count": 2,
+        "lsd_fb_pct": 0.02,
+        "p50_us": 35107.3,
+        "p99_us": 88441.1,
+        "elapsed_s": 72.73,
+        "d_stim_ub": 7
+      },
+      "X": {
+        "shots": 10000,
+        "n_det": 3256,
+        "n_err": 46180,
+        "n_obs": 35,
+        "n_spec": 35,
+        "z0_simd8": 0,
+        "z0_hybrid": 0,
+        "z0_rate": 0.0,
+        "z0_ci95": [
+          2.710505431213761e-20,
+          0.00038399837067659573
+        ],
+        "spec_blk": 0,
+        "spec_blk_ci95": [
+          2.710505431213761e-20,
+          0.00038399837067659573
+        ],
+        "spec_sum": 0,
+        "lsd_fb_count": 0,
+        "lsd_fb_pct": 0.0,
+        "p50_us": 33574.3,
+        "p99_us": 56829.8,
+        "elapsed_s": 64.66
+      }
+    },
+    "Rs9": {
+      "R_surg": 9,
+      "Q_tot": 959,
+      "depth": 14,
+      "Z": {
+        "shots": 10000,
+        "n_det": 3624,
+        "n_err": 53854,
+        "n_obs": 36,
+        "n_spec": 35,
+        "z0_simd8": 1,
+        "z0_hybrid": 1,
+        "z0_rate": 0.0001,
+        "z0_ci95": [
+          1.765267360112231e-05,
+          0.0005662688974013381
+        ],
+        "spec_blk": 0,
+        "spec_blk_ci95": [
+          2.710505431213761e-20,
+          0.00038399837067659573
+        ],
+        "spec_sum": 0,
+        "lsd_fb_count": 2,
+        "lsd_fb_pct": 0.02,
+        "p50_us": 42273.6,
+        "p99_us": 106817.5,
+        "elapsed_s": 87.79,
+        "d_stim_ub": 9
+      },
+      "X": {
+        "shots": 10000,
+        "n_det": 3818,
+        "n_err": 54648,
+        "n_obs": 35,
+        "n_spec": 35,
+        "z0_simd8": 0,
+        "z0_hybrid": 0,
+        "z0_rate": 0.0,
+        "z0_ci95": [
+          2.710505431213761e-20,
+          0.00038399837067659573
+        ],
+        "spec_blk": 0,
+        "spec_blk_ci95": [
+          2.710505431213761e-20,
+          0.00038399837067659573
+        ],
+        "spec_sum": 0,
+        "lsd_fb_count": 0,
+        "lsd_fb_pct": 0.0,
+        "p50_us": 44138.6,
+        "p99_us": 68074.2,
+        "elapsed_s": 84.26
+      }
+    }
+  },
+  "active_bridge_d7_erasure_si1000": {
+    "d7_Z_p0.002": {
+      "fe_0": {
+        "shots": 3000,
+        "bridge_fail": 46,
+        "bridge_rate": 0.015333333333333332,
+        "bridge_ci95": [
+          0.011515523944774946,
+          0.020390773419641017
+        ],
+        "spec29_blk": 12,
+        "spec29_blk_ci95": [
+          0.0022896808121085216,
+          0.006978937123414833
+        ],
+        "spec29_sum": 181,
+        "elapsed_s": 40.55
+      },
+      "fe_90": {
+        "shots": 3000,
+        "bridge_fail": 1,
+        "bridge_rate": 0.0003333333333333333,
+        "bridge_ci95": [
+          5.8843941871566355e-05,
+          0.0018858188843041794
+        ],
+        "spec29_blk": 0,
+        "spec29_blk_ci95": [
+          0.0,
+          0.0012788487253259629
+        ],
+        "spec29_sum": 0,
+        "elapsed_s": 118.05
+      },
+      "fe_98": {
+        "shots": 3000,
+        "bridge_fail": 0,
+        "bridge_rate": 0.0,
+        "bridge_ci95": [
+          0.0,
+          0.0012788487253259629
+        ],
+        "spec29_blk": 0,
+        "spec29_blk_ci95": [
+          0.0,
+          0.0012788487253259629
+        ],
+        "spec29_sum": 0,
+        "elapsed_s": 55.22
+      }
+    },
+    "d7_X_p0.002": {
+      "fe_0": {
+        "shots": 3000,
+        "bridge_fail": 29,
+        "bridge_rate": 0.009666666666666667,
+        "bridge_ci95": [
+          0.0067390263076782565,
+          0.013848431342291408
+        ],
+        "spec29_blk": 14,
+        "spec29_blk_ci95": [
+          0.0027819139335313083,
+          0.007818332203691613
+        ],
+        "spec29_sum": 174,
+        "elapsed_s": 28.98
+      },
+      "fe_90": {
+        "shots": 3000,
+        "bridge_fail": 0,
+        "bridge_rate": 0.0,
+        "bridge_ci95": [
+          0.0,
+          0.0012788487253259629
+        ],
+        "spec29_blk": 0,
+        "spec29_blk_ci95": [
+          0.0,
+          0.0012788487253259629
+        ],
+        "spec29_sum": 0,
+        "elapsed_s": 111.56
+      },
+      "fe_98": {
+        "shots": 3000,
+        "bridge_fail": 0,
+        "bridge_rate": 0.0,
+        "bridge_ci95": [
+          0.0,
+          0.0012788487253259629
+        ],
+        "spec29_blk": 0,
+        "spec29_blk_ci95": [
+          0.0,
+          0.0012788487253259629
+        ],
+        "spec29_sum": 0,
+        "elapsed_s": 65.29
+      }
+    },
+    "d7_Z_p0.003": {
+      "fe_0": {
+        "shots": 3000,
+        "bridge_fail": 385,
+        "bridge_rate": 0.12833333333333333,
+        "bridge_ci95": [
+          0.11683855494280439,
+          0.14077872260968785
+        ],
+        "spec29_blk": 406,
+        "spec29_blk_ci95": [
+          0.12355770619813657,
+          0.14804166747220115
+        ],
+        "spec29_sum": 5409,
+        "elapsed_s": 69.16,
+        "decoder": "Simd8"
+      },
+      "fe_90": {
+        "shots": 1800,
+        "bridge_fail": 2,
+        "bridge_rate": 0.0011111111111111111,
+        "bridge_ci95": [
+          0.0003047596447997012,
+          0.004042329054348323
+        ],
+        "spec29_blk": 0,
+        "spec29_blk_ci95": [
+          2.168404344971009e-19,
+          0.002129598918967953
+        ],
+        "spec29_sum": 0,
+        "elapsed_s": 71.41
+      },
+      "fe_98": {
+        "shots": 1800,
+        "bridge_fail": 0,
+        "bridge_rate": 0.0,
+        "bridge_ci95": [
+          2.168404344971009e-19,
+          0.002129598918967953
+        ],
+        "spec29_blk": 0,
+        "spec29_blk_ci95": [
+          2.168404344971009e-19,
+          0.002129598918967953
+        ],
+        "spec29_sum": 0,
+        "elapsed_s": 40.85
+      }
+    },
+    "d7_X_p0.003": {
+      "fe_0": {
+        "shots": 3000,
+        "bridge_fail": 383,
+        "bridge_rate": 0.12766666666666668,
+        "bridge_ci95": [
+          0.11619923186598276,
+          0.14008641748481
+        ],
+        "spec29_blk": 434,
+        "spec29_blk_ci95": [
+          0.13253343303246803,
+          0.1577087354616636
+        ],
+        "spec29_sum": 5857,
+        "elapsed_s": 67.1,
+        "decoder": "Simd8"
+      },
+      "fe_90": {
+        "shots": 1800,
+        "bridge_fail": 0,
+        "bridge_rate": 0.0,
+        "bridge_ci95": [
+          2.168404344971009e-19,
+          0.002129598918967953
+        ],
+        "spec29_blk": 0,
+        "spec29_blk_ci95": [
+          2.168404344971009e-19,
+          0.002129598918967953
+        ],
+        "spec29_sum": 0,
+        "elapsed_s": 72.28
+      },
+      "fe_98": {
+        "shots": 1800,
+        "bridge_fail": 0,
+        "bridge_rate": 0.0,
+        "bridge_ci95": [
+          2.168404344971009e-19,
+          0.002129598918967953
+        ],
+        "spec29_blk": 0,
+        "spec29_blk_ci95": [
+          2.168404344971009e-19,
+          0.002129598918967953
+        ],
+        "spec29_sum": 0,
+        "elapsed_s": 38.76
+      }
+    }
+  },
+  "neutral_atom_shuttling_budget": {
+    "K186_Depth14_Surgery": {
+      "depth_cx": 14,
+      "tile_span_um": 35.0,
+      "w_bulk": 9,
+      "w_max": 10,
+      "k_logical": 30,
+      "Q_tot": 695,
+      "t_layer_move_us": 83.7,
+      "t_shuttling_us": 1175.5,
+      "t_round_total_us": 1675.5,
+      "p_T2_round": 0.000559,
+      "moves_per_data_round": 12,
+      "p_loss_data_round": 0.0024
+    },
+    "K378_Depth14_Gauging": {
+      "depth_cx": 14,
+      "tile_span_um": 63.0,
+      "w_bulk": 9,
+      "w_max": 10,
+      "k_logical": 36,
+      "Q_tot": 959,
+      "t_layer_move_us": 112.2,
+      "t_shuttling_us": 1575.7,
+      "t_round_total_us": 2075.7,
+      "p_T2_round": 0.000692,
+      "moves_per_data_round": 12,
+      "p_loss_data_round": 0.0024
+    },
+    "IBM_Gross_Depth7_Mem": {
+      "depth_cx": 7,
+      "tile_span_um": 36.0,
+      "w_bulk": 6,
+      "w_max": 6,
+      "k_logical": 12,
+      "Q_tot": 288,
+      "t_layer_move_us": 84.9,
+      "t_shuttling_us": 596.1,
+      "t_round_total_us": 1096.1,
+      "p_T2_round": 0.000365,
+      "moves_per_data_round": 6,
+      "p_loss_data_round": 0.0012
+    },
+    "MS96_Depth8_Mem": {
+      "depth_cx": 8,
+      "tile_span_um": 24.0,
+      "w_bulk": 6,
+      "w_max": 6,
+      "k_logical": 6,
+      "Q_tot": 224,
+      "t_layer_move_us": 69.3,
+      "t_shuttling_us": 556.7,
+      "t_round_total_us": 1056.7,
+      "p_T2_round": 0.000352,
+      "moves_per_data_round": 6,
+      "p_loss_data_round": 0.0012
+    }
+  }
+}

@@ -124,10 +124,9 @@ def build_3phase_gauging_circuit(
     c.append("TICK")
 
     if basis == "X":
-        for ti, (e0, e1, e2) in enumerate(spec["tris"]):
-            c.append("DETECTOR", [stim.target_rec(xt_hist[-1][ti] - rc), stim.target_rec(edge_mx[e0] - rc),
-                                  stim.target_rec(edge_mx[e1] - rc), stim.target_rec(edge_mx[e2] - rc)],
-                     (1000 + ti, 1, R_pre + R_surg))
+        for ti, cyc in enumerate(spec["tris"]):
+            recs = [stim.target_rec(xt_hist[-1][ti] - rc)] + [stim.target_rec(edge_mx[ei] - rc) for ei in cyc]
+            c.append("DETECTOR", recs, (1000 + ti, 1, R_pre + R_surg))
 
     xcheck_to_edge = {r: ei for ei, (r, _) in enumerate(spec["edges"])}
     for rp in range(R_post):
@@ -161,12 +160,13 @@ def build_3phase_gauging_circuit(
         recs = [stim.target_rec(dm[int(q)] - rc) for q in np.flatnonzero(H_chk[j])] + [stim.target_rec(lh[j] - rc)]
         c.append("DETECTOR", recs, (j, 0 if basis == "Z" else 1, tf))
 
+    k_log = code["k"]
     if basis == "Z":
         c.append("OBSERVABLE_INCLUDE", [stim.target_rec(zv_hist[0][vi] - rc) for vi in range(n_v)], 0)
-        for l_idx in range(1, 30):
+        for l_idx in range(1, k_log):
             c.append("OBSERVABLE_INCLUDE", [stim.target_rec(dm[int(q)] - rc) for q in np.flatnonzero(spec["Lz_aligned"][l_idx])], l_idx)
     else:
-        for l_idx in range(1, 30):
+        for l_idx in range(1, k_log):
             recs = ([stim.target_rec(dm[int(q)] - rc) for q in np.flatnonzero(spec["Lx_aligned"][l_idx])]
                     + [stim.target_rec(edge_mx[ei] - rc) for ei in spec["x_spec_edge_frames"][l_idx - 1]])
             c.append("OBSERVABLE_INCLUDE", recs, l_idx - 1)

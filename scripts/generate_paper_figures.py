@@ -71,6 +71,7 @@ def make_fig1() -> None:
     d12 = load_json("lab12f_gauging_showdown.json")
     d13c = load_json("lab13c_highstat_50k_baselines.json")
     d14 = load_json("lab14_prx_blindagem.json")
+    d15 = load_json("lab15_k378_and_bridge_erasure.json")
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 4.7))
 
@@ -271,6 +272,28 @@ def make_fig1() -> None:
         ms=6.5,
         label=r"K186 $Z_0$ Gauging (30-Tri, +11 X-Meta, Depth-14)",
     )
+    # K378 [[378,36,<=12]] Depth-14 Selective Z_0 Gauging (10k shots, Rs=5,7,9, 0/2.1M 35-spec!)
+    k378_rs = np.array([5, 7, 9], dtype=float)
+    k378_g = d15["k378_depth14_gauging_si1000"]
+    k378_pts = [
+        (
+            k378_g[f"Rs{int(r)}"]["Z"]["z0_rate"],
+            k378_g[f"Rs{int(r)}"]["Z"]["z0_ci95"][0],
+            k378_g[f"Rs{int(r)}"]["Z"]["z0_ci95"][1],
+        )
+        for r in k378_rs
+    ]
+    plot_err(
+        ax2,
+        k378_rs - 0.16,
+        k378_pts,
+        color=C_TEAL,
+        marker="^",
+        lw=2.0,
+        ls="--",
+        ms=6.8,
+        label=r"K378 $Z_0$ Gauging (Depth-14, $Q=959$, 0/2.1M spec)",
+    )
     plot_err(
         ax2,
         [5.28],
@@ -281,7 +304,7 @@ def make_fig1() -> None:
         mew=1.8,
         ms=7.0,
         ls="none",
-        label=r"Ablation: 19-Tri Minimal Basis ($R_s=5$: $1.52\times$ higher)",
+        label=r"Ablation: K186 19-Tri Min Basis ($R_s=5$: $1.52\times$ higher)",
     )
     ax2.annotate(
         r"$32/10\mathrm{k}$ vs $21/10\mathrm{k}$" "\n(0/145k vs 25/145k X-spec @ 2e-3)",
@@ -527,6 +550,7 @@ def make_fig3() -> None:
     )
 
     d16b = load_json("lab16b2_erasure_threshold.json")
+    d15 = load_json("lab15_k378_and_bridge_erasure.json")
     aod_cert = verify_sheared_6x6_zero_ghosts(n_random_subsets=200, subset_size=9)
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.9, 4.8))
@@ -576,7 +600,7 @@ def make_fig3() -> None:
     ax1.set_yticks(y)
     ax1.set_yticklabels(labels, fontsize=8.0)
     ax1.set_xlabel("Total Physical Qubits for 30-Logical Register (Bare, Log Scale)")
-    ax1.set_title("(a) 30-Logical-Qubit Bare Footprint (Non-Local / Reconfigurable)")
+    ax1.set_title("(a) 30-Logical Bare Footprint (Non-Local / Reconfig.)", fontsize=10.0)
     ax1.text(
         0.02,
         0.02,
@@ -620,27 +644,30 @@ def make_fig3() -> None:
     er_sh = hi["K186_R3_SD6_p0.003"]["fe_0"]["shots"]
     er_p8_90 = hi["K186_R3_SD6_p0.008"]["fe_90"]["fails"]
     er_p8_98 = hi["K186_R3_SD6_p0.008"]["fe_98"]["fails"]
+    br3z = d15["active_bridge_d7_erasure_si1000"]["d7_Z_p0.003"]
+    br3x = d15["active_bridge_d7_erasure_si1000"]["d7_X_p0.003"]
 
     ax2.text(
         0.02,
         0.98,
-        f"Orthogonal Sheared 6×6 AOD (9-q subset): Square {sq_hits:.1f} → Sheared {sh_hits} max hits\n"
-        f"r_ghost = 1.41 μm, d_atom = 6.08 μm, W = 35 μm  |  K186 Erasure (SD6, R=3):\n"
-        f"p=0.003 (0% er.): {er_p3_0}/{er_sh}  |  p=0.008 (90% & 98%): {er_p8_90}/{er_sh} & {er_p8_98}/{er_sh}",
+        f"Orthogonal Sheared 6×6 AOD (9-q): Square {sq_hits:.1f} → Sheared {sh_hits} hits (W=35 μm, T_rnd=1.68 ms)\n"
+        f"Active Surf d=7↔K186 Bridge Erasure (SI1000-1x p=0.003, 0/1.8k 29-spec @ 90–98%):\n"
+        f"• Z: {br3z['fe_0']['bridge_fail']}/3k (0%) → {br3z['fe_90']['bridge_fail']}/1.8k (90%, 115×) → {br3z['fe_98']['bridge_fail']}/1.8k (98%)\n"
+        f"• X: {br3x['fe_0']['bridge_fail']}/3k (0%) → {br3x['fe_90']['bridge_fail']}/1.8k (90%) → {br3x['fe_98']['bridge_fail']}/1.8k (98%)  |  Bulk p=0.008: {er_p8_90}/{er_sh}, {er_p8_98}/{er_sh}",
         transform=ax2.transAxes,
-        fontsize=7.1,
+        fontsize=6.6,
         va="top",
-        bbox=dict(boxstyle="round,pad=0.32", fc="#FFFFFF", ec=C_NAVY, lw=0.85, alpha=0.96),
+        bbox=dict(boxstyle="round,pad=0.30", fc="#FFFFFF", ec=C_NAVY, lw=0.85, alpha=0.96),
     )
 
     ax2.set_xlim(-7.5, 33.5)
-    ax2.set_ylim(-10.5, 48.0)
+    ax2.set_ylim(-10.5, 51.0)
     ax2.set_xlabel(r"Orthogonal Sheared $x = 6u - v$ ($\mu$m)")
     ax2.set_ylabel(r"Orthogonal Sheared $y = u + 6v$ ($\mu$m)")
-    ax2.set_title("(b) Neutral-Atom Orthogonal Sheared AOD & Erasure Tolerance")
+    ax2.set_title("(b) Neutral-Atom Sheared AOD & Active-Bridge Erasure", fontsize=10.0)
     ax2.legend(loc="lower right", ncol=1, frameon=True, framealpha=0.95, fontsize=7.0)
 
-    fig.tight_layout(pad=1.3)
+    fig.tight_layout(pad=1.5, w_pad=2.2)
     out_path = OUT / "fig3_iso_error_volume_and_aod.png"
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)

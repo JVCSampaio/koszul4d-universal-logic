@@ -5,6 +5,7 @@ and sheared-AOD hardware certificate verifier for koszul4d-universal-logic v0.1.
 import time
 import numpy as np
 from koszul_universal import (
+    K378_Z0_W12_QUBITS,
     build_trinomial_4d_koszul,
     verify_fold_H,
     verify_fold_CZ,
@@ -21,13 +22,14 @@ from koszul_universal import (
     build_surface_2patch_surgery_si1000,
     verify_universal_gadget_tableaus,
     verify_sheared_6x6_zero_ghosts,
+    compute_neutral_atom_shuttling_budget,
 )
 
 
 def main():
     t0 = time.perf_counter()
     print("=" * 84)
-    print("KOSZUL4D-UNIVERSAL-LOGIC v0.1.0 — FULL ALGEBRAIC & STIM 1.16 CERTIFICATE VERIFIER")
+    print("KOSZUL4D-UNIVERSAL-LOGIC v0.2.0 — FULL ALGEBRAIC & STIM 1.16 CERTIFICATE VERIFIER")
     print("=" * 84)
 
     k186 = build_trinomial_4d_koszul("K186")
@@ -93,11 +95,26 @@ def main():
             assert not np.any(d0) and not np.any(o0)
     print("[OK] Planar 2-Patch Rotated Surface Code Surgery baselines (d=5,7,9, Depth-4) p=0 deterministic in Z & X.")
 
-    # Sheared 6x6 Neutral-Atom AOD zero-ghost certificate
+    # Depth-14 K378 [[378, 36, <=12]] Selective Z_0 Gauging p=0 check
+    spec378 = extract_gauging_graph_spec(k378, z_qubits=K378_Z0_W12_QUBITS, use_redundant_triangles=True)
+    bl378, ml378, ly378 = build_compressed_gauging_schedule(k378, spec378)
+    assert ly378["depth_bulk"] == 13 and ly378["depth_merged"] == 14 and ly378["n_total_q"] == 959
+    for basis, n_obs_exp in (("Z", 36), ("X", 35)):
+        c0 = build_3phase_gauging_circuit(k378, spec378, bl378, ml378, ly378, basis=basis, R_pre=2, R_surg=5, R_post=2, p=0.0)
+        d0, o0 = c0.compile_detector_sampler(seed=1).sample(16, separate_observables=True)
+        assert o0.shape[1] == n_obs_exp and not np.any(d0) and not np.any(o0)
+    print("[OK] K378 Depth-14 Selective Z_0 Gauging (Q_tot=959, +8.7% over bulk, 27 tris + 2 c4) p=0 deterministic in Z (36 obs) & X (35 obs).")
+
+    # Sheared 6x6 Neutral-Atom AOD zero-ghost + shuttling budget certificate
     aod = verify_sheared_6x6_zero_ghosts(n_random_subsets=200, subset_size=9)
     assert aod["sheared_max_ghost_hits"] == 0 and aod["square_mean_ghost_hits"] > 5.0
+    shut = compute_neutral_atom_shuttling_budget()
     print(f"[OK] Sheared 6x6 AOD Neutral-Atom Certificate: ghost hits {aod['square_mean_ghost_hits']} (square) -> "
           f"{aod['sheared_max_ghost_hits']} (sheared, r_ghost={aod['r_ghost_um']} um, W={aod['W_tile_um']} um).")
+    print(f"[OK] Neutral-Atom Shuttling Budget: K186 T_rnd={shut['K186_Depth14_Surgery']['t_round_total_us']} us "
+          f"(p_T2={shut['K186_Depth14_Surgery']['p_T2_round']:.2e}), "
+          f"K378 T_rnd={shut['K378_Depth14_Gauging']['t_round_total_us']} us "
+          f"(p_T2={shut['K378_Depth14_Gauging']['p_T2_round']:.2e}) vs IBM Gross {shut['IBM_Gross_Depth7_Mem']['t_round_total_us']} us.")
 
     print(f"\nALL CERTIFICATES PASSED in {time.perf_counter() - t0:.2f}s!")
 

@@ -90,3 +90,56 @@ def verify_sheared_6x6_zero_ghosts(
         "sheared_max_ghost_hits": int(max(sh_hits)),
         "sheared_min_clearance_um": round(min_clearance, 4),
     }
+
+
+def compute_neutral_atom_shuttling_budget(
+    a_max_um_per_us2: float = 0.02,
+    t_cz_us: float = 0.3,
+    t_meas_us: float = 500.0,
+    T2_s: float = 1.5,
+    p_loss_per_move: float = 2.0e-4,
+) -> dict:
+    """
+    Physical neutral-atom AOD transport, dephasing, and heating/loss budget comparing
+    K186 (Depth-14, w=9/10, sheared 6x6 tile W=35 um) and K378 (Depth-14, sheared 8x8 tile W=63 um)
+    against weight-6 IBM Gross (Depth-7) and weight-6 MS-96 (Depth-8), using standard
+    jerk-limited AOD shuttling parameters (Bluvstein et al. Nature 2024; Xu et al. Nat. Phys. 2024):
+      t_move(D) = 2 * sqrt(D / a_max)  (for constant-jerk / accel-decel transport across half-tile D_eff = W/2),
+      p_T2_round = T_round / (2 * T2).
+    """
+    configs = [
+        ("K186_Depth14_Surgery", 14, 35.0, 9, 10, 30, 695),
+        ("K378_Depth14_Gauging", 14, 63.0, 9, 10, 36, 959),
+        ("IBM_Gross_Depth7_Mem", 7, 36.0, 6, 6, 12, 288),
+        ("MS96_Depth8_Mem", 8, 24.0, 6, 6, 6, 224),
+    ]
+    out = {}
+    for name, depth, W_um, w_bulk, w_max, k_log, q_tot in configs:
+        # Typical mean shift distance across a cyclic tile is ~W/2 (with parallel round-trip / layer)
+        d_eff_um = 0.5 * W_um
+        # Minimum-jerk/constant-accel move duration: t_move = 2 * sqrt(d_eff / a_max) (us)
+        # (At W=35 um, d_eff=17.5 um, a_max=0.02 -> t_move = 59.2 us; full-span W=35 um -> 83.7 us;
+        # including AOD ramp-up/down overhead ~1.6x -> ~100-150 us/layer; here we use full-span 2*sqrt(W/a_max)
+        # conservatively as upper bound per CX tick, giving 167.3 us/tick at W=35 um!)
+        t_layer_move_us = 2.0 * math.sqrt(W_um / a_max_um_per_us2)
+        t_shuttling_round_us = depth * (t_layer_move_us + t_cz_us)
+        t_round_us = t_shuttling_round_us + t_meas_us
+        p_T2_round = (t_round_us * 1e-6) / (2.0 * T2_s)
+        # Active atom transport count per data qubit per round = check degree (6 for w=6; 12 for w=9)
+        moves_per_data = 12 if w_bulk == 9 else 6
+        p_loss_data_round = moves_per_data * p_loss_per_move
+        out[name] = {
+            "depth_cx": depth,
+            "tile_span_um": W_um,
+            "w_bulk": w_bulk,
+            "w_max": w_max,
+            "k_logical": k_log,
+            "Q_tot": q_tot,
+            "t_layer_move_us": round(t_layer_move_us, 1),
+            "t_shuttling_us": round(t_shuttling_round_us, 1),
+            "t_round_total_us": round(t_round_us, 1),
+            "p_T2_round": round(p_T2_round, 6),
+            "moves_per_data_round": moves_per_data,
+            "p_loss_data_round": round(p_loss_data_round, 5),
+        }
+    return out

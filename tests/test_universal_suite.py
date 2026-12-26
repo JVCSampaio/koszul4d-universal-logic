@@ -3,6 +3,8 @@ import numpy as np
 import pytest
 
 from koszul_universal import (
+    K186_Z0_W9_QUBITS,
+    K378_Z0_W12_QUBITS,
     build_trinomial_4d_koszul,
     verify_fold_H,
     verify_fold_CZ,
@@ -19,6 +21,7 @@ from koszul_universal import (
     build_surface_2patch_surgery_si1000,
     verify_universal_gadget_tableaus,
     verify_sheared_6x6_zero_ghosts,
+    compute_neutral_atom_shuttling_budget,
 )
 
 
@@ -96,8 +99,22 @@ def test_surface_2patch_baseline_p0():
             assert not np.any(d0) and not np.any(o0)
 
 
+def test_depth14_k378_selective_gauging_p0(k378):
+    spec = extract_gauging_graph_spec(k378, z_qubits=K378_Z0_W12_QUBITS, use_redundant_triangles=True)
+    assert len(spec["edges"]) == 36 and len(spec["tris"]) == 29
+    bl, ml, ly = build_compressed_gauging_schedule(k378, spec)
+    assert ly["depth_bulk"] == 13 and ly["depth_merged"] == 14 and ly["n_total_q"] == 959
+    for basis, n_obs_exp in (("Z", 36), ("X", 35)):
+        c = build_3phase_gauging_circuit(k378, spec, bl, ml, ly, basis=basis, R_pre=2, R_surg=5, R_post=2, p=0.0)
+        d0, o0 = c.compile_detector_sampler(seed=1).sample(16, separate_observables=True)
+        assert o0.shape[1] == n_obs_exp and not np.any(d0) and not np.any(o0)
+
+
 def test_universal_tableaus_and_sheared_aod():
     res = verify_universal_gadget_tableaus(trials=50)
     assert res["cnot_passed"] == 50 and res["phase_passed"] == 50
     aod = verify_sheared_6x6_zero_ghosts(n_random_subsets=100, subset_size=9)
     assert aod["sheared_max_ghost_hits"] == 0 and aod["square_mean_ghost_hits"] > 5.0
+    shut = compute_neutral_atom_shuttling_budget()
+    assert shut["K186_Depth14_Surgery"]["p_T2_round"] < 1.0e-3
+    assert shut["K378_Depth14_Gauging"]["p_T2_round"] < 1.0e-3

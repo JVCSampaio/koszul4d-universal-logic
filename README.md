@@ -23,8 +23,8 @@ This repository provides the self-contained algebraic constructors, `Depth-14` c
 | **Depth-1 Shifted Hodge `Fold-H` & `Fold-CZ`** | `31/31` valid shifts on `K186` (rank 5) & `63/63` on `K378` (rank 6); `stim.Tableau` `+1` exact; `15` / `18` simultaneous logical `CZ` pairs in Depth-1 |
 | **Complete 30/30 Addressability (`K186`)** | 6 $\mathbb{F}_{32}$-lines of weights **`{9, 10, 10, 10, 11, 11}`**; **6/6 (100%)** produce simple 6-regular Williamson–Yoder gauging graphs (`ov = {2: 3w}`, `27–33` edge qubits, $w_X = 10$, $w_{\mathrm{vert}} = 7$) |
 | **Internal Adapter X-Metachecks (`Z_0` wt-9)** | Cheeger expansion $h = 3.000$, `30` adapter triangles spanning rank `19` (**`+11` internal X-metachecks**), preserving $d' = 10/9$ |
-| **Universal `Depth-14` Compression (`+1` tick)** | Selective $Z_0$ gauging (`Q_tot=500`), `Surface d=5,7,9 <-> K186` magic bridges (`Q_tot=567/623/695`), and 5-phase 2-merge $\mathrm{CNOT}_{0\to 1}$ (`Q_tot=567/623`, reused adapter) all compile to **Depth-14** (`+1` CX tick over Depth-13 bulk), 100% deterministic at $p=0$ in Z & X, preserving exact $d_{\mathrm{circ}} = 5/5, 7/7, 9/9$ |
-| **Neutral-Atom Sheared $6\times 6$ AOD** | Orthogonal sheared lattice $(x,y)=(6u-v,\, u+6v)\;\mu\text{m}$ eliminates collateral AOD ghost-spot hits on arbitrary 9-qubit $Z_0$-weight selection: **`14.2` (square mean) $\to$ `0` (sheared max)** (and `10.84 -> 0` across sizes `4–10` in `lab16a`) at $r_{\mathrm{ghost}} = 1.4142\;\mu\text{m}$, $d_{\mathrm{atom}} = 6.0828\;\mu\text{m}$, $W = 35.0\;\mu\text{m}$ |
+| **Universal `Depth-14` Compression (`+1` tick)** | Selective $Z_0$ gauging on **`K186`** (`Q_tot=500`) and **`K378`** (`Q_tot=959`, `+8.7%` over 882 bulk, `h=2.000`, `27` tris + `2` wt-4 cycles), `Surface d=5,7,9 <-> K186` magic bridges (`Q_tot=567/623/695`), and 5-phase 2-merge $\mathrm{CNOT}_{0\to 1}$ (`Q_tot=567/623`, reused adapter) all compile to **Depth-14** (`+1` CX tick over Depth-13 bulk), 100% deterministic at $p=0$ in Z & X, preserving exact $d_{\mathrm{circ}} = 5, 7, 9$ |
+| **Neutral-Atom Sheared $6\times 6$ AOD & Shuttling** | Orthogonal sheared lattice $(x,y)=(6u-v,\, u+6v)\;\mu\text{m}$ eliminates collateral AOD ghost-spot hits on arbitrary 9-qubit $Z_0$-weight selection: **`14.2` (square mean) $\to$ `0` (sheared max)** (and `10.84 -> 0` across sizes `4–10` in `lab16a`) at $r_{\mathrm{ghost}} = 1.4142\;\mu\text{m}$, $W = 35.0\;\mu\text{m}$. Conservative AOD transport budget: `K186` $T_{\mathrm{rnd}}=1.68\;\text{ms}$ ($p_{T_2}=5.59\times 10^{-4}$), `K378` $2.08\;\text{ms}$ vs. `IBM Gross` $1.10\;\text{ms}$ (`1.53×` round time, `2.0×` loss exposure mitigated by erasure) |
 
 ### 2. High-Statistics Circuit-Level Benchmarks (`SI1000-1x`, $p = 10^{-3}$)
 
@@ -39,10 +39,13 @@ All primary curves use a **Hybrid decoder** (`99.8%+` AVX2 8-lane Relay-BP `Simd
 | **Isolated `K186` Bulk Control (`R=11, 13`)** | 434 | 13 | 50,000 | 29-log Z: `0/50k` (`R=11,13`); X: `2/50k` (`R=11,13`) | 0.000% | Proves **zero excess surgery crosstalk** ($p_{\mathrm{Fisher}} \ge 0.25$) |
 | **`IBM Gross [[144,12,12]]` Memory (`R=12`)** | 720 (2.5 blks) | 7 | 50,000 | `0/50k` Z (`< 7.68e-5`) / `0/50k` X (`< 7.68e-5`) | 0.000% / 0.002% | 2D BB (`d=12`, no metachecks / no single-shot) |
 | **`IBM Gross` Selective $Z_0$ Gauging (`R_s=12`)** | 813 (2.5 blks) | 7 / 10 | 10,000 | `0/10k` Z (`< 3.84e-4`); 11-spec: `0/10k` Z & X | 0.010% / 0.000% | $h = 0.667$ (`4.5×` lower than `K186`), `2` triangles (`0` X-meta) |
+| **`K378 [[378,36,<=12]]` $Z_0$ Gauging (`R_s=5,7,9`)** | 799 (`959` for 36 log) | **14** | 10,000 | `4.70e-3` $\to$ `8.00e-4` $\to$ **`1.00e-4`** (`47×` drop, `d_circ=5,7,9`) | $\le$ 0.020% | **35-spec: `0 / 60,000` blks (`0 / 2,100,000` log)**; $h = 2.000$ |
 
 ### 3. Asymmetric Sliding-Window Law (`data/lab13a_window_theorem.json`) & Erasure Tolerance (`data/lab16b2_erasure_threshold.json`)
 - **Sliding-Window Asymmetry:** Under `W = 3` sliding-window decoding, all 29 4D bulk spectators remain at **`0 / 870,000`** logical failures, while the 2D Surface Code bus develops a timelike floor (`2.30e-3` at $d=9$). Expanding the surgery window to $W = d + 1$ (`W = 10` at $d=9$) restores exponential suppression (`6.00e-4` Z Hybrid, single-thread CPU $p_{99} = 226.6\;\text{ms}$, motivating dedicated FPGA/ASIC decoding for real-time sub-ms latency).
-- **Neutral-Atom Heralded Erasure (`SD6`, `R = 3`, `3,000` shots/point):** Pure Pauli noise (`0%` erasure) incurs `132 / 3,000` (`4.40e-2`) block failures at `p = 0.003`, whereas converting `90%`–`98%` of faults to heralded erasures drops block failures to **`0 / 3,000` (`< 1.28e-3` 95% UB)** at `p = 0.003` and `p = 0.005`, and **`1 / 3,000` (`3.33e-4`, `90%`) / `0 / 3,000` (`< 1.28e-3`, `98%`)** even at `p = 0.008`.
+- **Neutral-Atom Heralded Erasure — Bulk & Active Surgery (`data/lab16b2_erasure_threshold.json` & `data/lab15_k378_and_bridge_erasure.json`):**
+  - *Bulk `K186` (`SD6`, `R = 3`, `3,000` shots/pt):* Pure Pauli (`0%`) incurs `132 / 3,000` (`4.40e-2`) at `p = 0.003`, whereas `90%`–`98%` erasure drops failures to **`0 / 3,000` (`< 1.28e-3`)** at `p = 0.003, 0.005`, and **`1 / 3,000` (`90%`) / `0 / 3,000` (`98%`)** at `p = 0.008` (`>3.3×` above the `2.4e-3` AOD transport-loss rate).
+  - *Active `Depth-14` `Surface d=7 <-> K186` Magic Bridge (`SI1000-1x`, `Q_tot = 623`):* At `p = 0.002` (`3,000` sh/pt), `90%` erasure cuts `ZZ_meas` **`46×`** (`46/3k -> 1/3k`) and `XX_xfer` to `0/3k` (`29/3k -> 0/3k`); `98%` achieves **`0 / 3,000`** in both bases. At `p = 0.003` (`3×` nominal), `90%` cuts `ZZ_meas` **`115×`** (`385/3k -> 2/1.8k`) and `XX_xfer` to `0/1.8k` (`383/3k -> 0/1.8k`), and `98%` achieves **`0 / 1,800`** in both bases — with **`0 / 556,800` spectator failures (`0 / 19,200` blocks)** across all heralded-erasure surgery runs!
 
 ---
 
@@ -61,7 +64,7 @@ koszul4d-universal-logic/
 │   └── generate_paper_figures.py   # Reproduces all 3 publication-grade 300-DPI figures from data/*.json
 ├── tests/
 │   └── test_universal_suite.py     # 11 pytest unit & integration tests (0 warnings)
-├── data/                    # Audited raw JSON datasets (Labs 12F, 13A, 13B, 13C, 14, 16A, 16B2)
+├── data/                    # Audited raw JSON datasets (Labs 12F, 13A, 13B, 13C, 14, 15, 16A, 16B2)
 ├── paper/
 │   ├── koszul4d_universal_logic.tex       # Camera-ready revtex4-2 LaTeX manuscript (inline bibliography)
 │   ├── fig1_magic_bridge_iso_error.png    # 300-DPI Figure 1

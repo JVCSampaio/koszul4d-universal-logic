@@ -40,6 +40,7 @@ TRINOMIAL_SPECS = {
 # Certified minimum-weight Z-logical representatives spanning ALL 30/30 logicals of K186
 # under Z_31 cyclic shifts (6 F_32-lines x 5 = 30 logicals; every line has simple ov={2: 3w} G_S!)
 K186_Z0_W9_QUBITS = [8, 19, 37, 49, 76, 104, 112, 151, 161]
+K378_Z0_W12_QUBITS = [32, 95, 101, 121, 136, 142, 162, 182, 271, 334, 340, 360]
 K186_SIX_F32_LINE_REPS = [
     # Line 1 (wt=9, m_e=27, h=3.00, 30 triangles -> +11 X-metachecks)
     [8, 19, 37, 49, 76, 104, 112, 151, 161],
@@ -376,8 +377,16 @@ def extract_gauging_graph_spec(code: dict, z_qubits: list[int] = K186_Z0_W9_QUBI
                 if (a, c) in edge_map and (b, c) in edge_map:
                     all_tris.append((edge_map[(a, b)], edge_map[(a, c)], edge_map[(b, c)]))
 
+    cyc_dim = m_e - d + 1
     if use_redundant_triangles:
-        tris = all_tris
+        tris = list(all_tris)
+        vecs = []
+        for tri in tris:
+            v = np.zeros(m_e, dtype=np.uint8)
+            for ei in tri:
+                v[ei] = 1
+            vecs.append(v)
+        cur_r = gf2_rank(np.array(vecs, dtype=np.uint8)) if vecs else 0
     else:
         tris, vecs, cur_r = [], [], 0
         for tri in all_tris:
@@ -387,8 +396,41 @@ def extract_gauging_graph_spec(code: dict, z_qubits: list[int] = K186_Z0_W9_QUBI
             nr = gf2_rank(cand)
             if nr > cur_r:
                 tris.append(tri); vecs.append(v); cur_r = nr
-                if cur_r == m_e - d + 1:
+                if cur_r == cyc_dim:
                     break
+
+    # If triangles do not span the entire cycle space (e.g., K378: 27 tris span rank 23/25),
+    # complete the cycle basis with minimal weight-4 cycles.
+    if cur_r < cyc_dim:
+        for a in range(d):
+            for b in range(a + 1, d):
+                if (a, b) not in edge_map: continue
+                for c in range(a + 1, d):
+                    if c == b or (min(b, c), max(b, c)) not in edge_map: continue
+                    for u4 in range(b + 1, d):
+                        if u4 in (a, b, c): continue
+                        if (min(c, u4), max(c, u4)) in edge_map and (min(a, u4), max(a, u4)) in edge_map:
+                            cyc4 = (
+                                edge_map[(a, b)],
+                                edge_map[(min(b, c), max(b, c))],
+                                edge_map[(min(c, u4), max(c, u4))],
+                                edge_map[(min(a, u4), max(a, u4))],
+                            )
+                            v = np.zeros(m_e, dtype=np.uint8)
+                            for ei in cyc4: v[ei] = 1
+                            cand = np.array(vecs + [v], dtype=np.uint8)
+                            nr = gf2_rank(cand)
+                            if nr > cur_r:
+                                tris.append(cyc4); vecs.append(v); cur_r = nr
+                                if cur_r == cyc_dim:
+                                    break
+                    if cur_r == cyc_dim:
+                        break
+                if cur_r == cyc_dim:
+                    break
+            if cur_r == cyc_dim:
+                break
+        assert cur_r == cyc_dim, f"Cycle basis incomplete: {cur_r}/{cyc_dim}"
 
     # Align symplectic basis so Lz_al[0] = z0
     Lx0, Lz0 = code["L_X"], code["L_Z"]

@@ -3,6 +3,7 @@ koszul_universal: Universal Addressable Fault-Tolerant Logic on 4D Single-Shot K
 """
 from .algebra import (
     K186_Z0_W9_QUBITS,
+    K378_Z0_W12_QUBITS,
     K186_SIX_F32_LINE_REPS,
     build_trinomial_4d_koszul,
     build_hodge_involution_J,
@@ -30,6 +31,10 @@ from .circuits import (
     build_surface_2patch_surgery_si1000,
     verify_universal_gadget_tableaus,
 )
-from .hardware_aod import verify_sheared_6x6_zero_ghosts
+from .hardware_aod import (
+    build_orthogonal_sheared_lattice,
+    verify_sheared_6x6_zero_ghosts,
+    compute_neutral_atom_shuttling_budget,
+)
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
