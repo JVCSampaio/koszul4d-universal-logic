@@ -3,7 +3,9 @@
 [![CI](https://github.com/JVCSampaio/koszul4d-universal-logic/actions/workflows/ci.yml/badge.svg)](https://github.com/JVCSampaio/koszul4d-universal-logic/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-**Universal Addressable Fault-Tolerant Logic on 4D Single-Shot Trinomial Koszul qLDPC Codes (`K186 [[186, 30, 9*]]` & `K378 [[378, 36, <=12]]`)**
+**Universal Addressable Fault-Tolerant Logic on 4D Single-Shot Trinomial Koszul qLDPC Codes (`K186-Trinomial [[186, 30, 9*]]` & `K378 [[378, 36, <=12]]`)**
+
+*(Naming note: `K186-Trinomial` (`[[186, 30, 9*]]`) is the rate-optimal trinomial code from `koszul4d-trinomial`, distinct from the earlier $k=6$ binomial code `K186-Binomial` (`[[186, 6, 11]]`) in `koszul4d-singleshot-escape`.)*
 
 This repository provides the self-contained algebraic constructors, `Depth-14` circuit compilers, exact `Stim 1.16` verification suite, neutral-atom sheared-AOD hardware audits, audited Monte Carlo datasets (`SI1000-1x`), publication figures, and camera-ready `revtex4-2` LaTeX manuscript for universal addressable fault-tolerant logic on high-rate 4D single-shot Koszul qLDPC codes.
 
@@ -34,9 +36,9 @@ All primary curves use a **Hybrid decoder** (`99.8%+` AVX2 8-lane Relay-BP `Simd
 | :--- | :---: | :---: | :---: | :--- | :---: | :--- |
 | **`Surface d=7 <-> K186` (`ZZ` / `XX`)** | 623 | 14 | 50,000 | `1.30e-3` `[1.02, 1.66]e-3` / `5.40e-4` `[3.71, 7.86]e-4` | 0.082% / 0.030% | 29-spec: `3/50k` Z, `3/50k` X (vs isolated bulk `p = 0.25, 1.00`) |
 | **`Surface d=9 <-> K186` (`ZZ` / `XX`)** | **695** | **14** | **50,000** | **`1.80e-4`** `[0.95, 3.42]e-4` / **`6.00e-5`** `[2.04, 17.6]e-5` | 0.194% / 0.104% | 29-spec: `2/50k` Z, `2/50k` X (vs isolated bulk `p = 0.50, 1.00`) |
-| **Planar 2-Patch `Surface d=9` (`ZZ` / `XX`)** | 4,996 bare (`7.19×`)<br>*(6,030 w/ +25% routing: `8.68×`)* | 4 | 20,000 | `0/20k` (`< 1.92e-4`) / `3.50e-4` `[1.70, 7.22]e-4` | 0.18% / 0.23% | `K186` **`5.83×` lower `XX_xfer`** (Fisher $p = 0.0079$) |
+| **Planar 2-Patch `Surface d=9` (`ZZ` / `XX`)** | 4,996 bare (`7.19×`)<br>*(6,030 w/ +25% routing: `8.68×`)* | 4 | 20,000 | `0/20k` (`< 1.92e-4`) / `3.50e-4` `[1.70, 7.22]e-4` | 0.18% / 0.23% | `K186` **`5.83×` lower `XX_xfer`** ($p_{\mathrm{Fisher}} = 0.0079$); `ZZ_meas` is `9/50k` vs `0/20k` ($p_{\mathrm{Fisher}} = 0.0682$, no bilateral superiority claimed) |
 | **Full 5-Phase `CNOT_{0->1}` (`d=5 -> d=7`)** | 567 $\to$ 623 | 14 / 14 | 10,000 | $Z_1\!\to\!Z_0Z_1$: `8.30e-3` $\to$ **`1.50e-3`** (`5.53×`)<br>$X_0\!\to\!X_0X_1$: `8.20e-3` $\to$ **`1.40e-3`** (`5.86×`) | $\le$ 0.97% / 1.53% | `Z0->Z0 = 0/10k`, `X1->X1 = 0/10k`; **28-spec: `0/560,000`** (`d=7`) |
-| **Isolated `K186` Bulk Control (`R=11, 13`)** | 434 | 13 | 50,000 | 29-log Z: `0/50k` (`R=11,13`); X: `2/50k` (`R=11,13`) | 0.000% | Proves **zero excess surgery crosstalk** ($p_{\mathrm{Fisher}} \ge 0.25$) |
+| **Isolated `K186` Bulk Control (`R=11, 13`)** | 434 | 13 | 50,000 | 29-log Z: `0/50k` (`R=11,13`); X: `2/50k` (`R=11,13`) | 0.000% | **No statistically significant excess spectator error detected** ($p_{\mathrm{Fisher}} \in [0.25, 1.00]$) |
 | **`IBM Gross [[144,12,12]]` Memory (`R=12`)** | 720 (2.5 blks) | 7 | 50,000 | `0/50k` Z (`< 7.68e-5`) / `0/50k` X (`< 7.68e-5`) | 0.000% / 0.002% | 2D BB (`d=12`, no metachecks / no single-shot) |
 | **`IBM Gross` Selective $Z_0$ Gauging (`R_s=12`)** | 813 (2.5 blks) | 7 / 10 | 10,000 | `0/10k` Z (`< 3.84e-4`); 11-spec: `0/10k` Z & X | 0.010% / 0.000% | $h = 0.667$ (`4.5×` lower than `K186`), `2` triangles (`0` X-meta) |
 | **`K378 [[378,36,<=12]]` $Z_0$ Gauging (`R_s=5,7,9`)** | 799 (`959` for 36 log) | **14** | 10,000/pt (60k tot) | `4.70e-3` $\to$ `8.00e-4` $\to$ **`1.00e-4`** (`47×` drop, `d_circ=5,7,9`) | $\le$ 0.020% | **35-spec: `0 / 60,000` blks (`0 / 2,100,000` log)**; $h = 2.000$ |
@@ -76,6 +78,10 @@ koszul4d-universal-logic/
 ---
 
 ## Quickstart & Reproducibility
+
+**Transparent separation of verification layers:**
+- **Live independent verification (~22s):** `pytest` and `scripts/verify_all_certificates.py` recompute from scratch the `K186-Trinomial`/`K378` CSS & metacheck algebra, `c4=0`, Depth-1 `Fold-H`/`Fold-CZ`, `30/30` simple-graph addressability, `stim.Tableau` universal gadgets, noiseless ($p=0$) determinism of every Depth-14 Stim circuit, and the sheared $6\times 6$ AOD ghost-spot audit.
+- **Stored Monte Carlo datasets (`data/*.json`):** High-statistics `50,000`-shot `SI1000-1x` circuit-level benchmarks, `60,000`-shot `K378` gauging sweeps, sliding-window sweeps, and `3,000`–`19,200`-shot erasure runs are archived as raw JSON datasets consumed by `scripts/generate_paper_figures.py`.
 
 ```bash
 pip install -e ".[dev]"
