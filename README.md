@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/JVCSampaio/koszul4d-universal-logic/actions/workflows/ci.yml/badge.svg)](https://github.com/JVCSampaio/koszul4d-universal-logic/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25738183.svg)](https://doi.org/10.5281/zenodo.25738183)
 
 **Universal Addressable Fault-Tolerant Logic on 4D Single-Shot Trinomial Koszul qLDPC Codes (`K186-Trinomial [[186, 30, 9*]]` & `K378 [[378, 36, <=12]]`)**
 
