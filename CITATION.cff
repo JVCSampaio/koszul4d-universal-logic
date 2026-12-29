@@ -1,10 +1,20 @@
 cff-version: 1.2.0
-message: "If you use this software or datasets, please cite it as below."
-title: "koszul4d-universal-logic: Universal Addressable Fault-Tolerant Logic on 4D Single-Shot Koszul qLDPC Codes"
-version: 0.2.0
-date-released: 2026-12-26
-license: Apache-2.0
+message: "If you use koszul4d-universal-logic in your research, please cite the software and associated manuscript."
+type: software
+title: "koszul4d-universal-logic: Universal Addressable Fault-Tolerant Logic on 4D Single-Shot Trinomial Koszul qLDPC Codes"
 authors:
-  - family-names: Sampaio
-    given-names: João Vitor
+  - family-names: "Sampaio"
+    given-names: "João Vitor"
+    orcid: "https://orcid.org/0009-0007-5090-0524"
 repository-code: "https://github.com/JVCSampaio/koszul4d-universal-logic"
+license: Apache-2.0
+keywords:
+  - quantum error correction
+  - qLDPC
+  - Koszul complexes
+  - single-shot decoding
+  - Williamson-Yoder gauging
+  - fold-transversal gates
+  - neutral-atom AOD routing
+version: "0.2.1"
+date-released: "2026-12-29"

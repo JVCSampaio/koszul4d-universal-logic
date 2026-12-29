@@ -1,0 +1,26 @@
+{
+  "title": "koszul4d-universal-logic: Universal Addressable Fault-Tolerant Logic on 4D Single-Shot Trinomial Koszul qLDPC Codes",
+  "description": "Self-contained algebraic constructors, universal Depth-14 Williamson-Yoder gauging and magic-state bridge circuit compilers, exact Stim 1.16 verification suite, neutral-atom sheared-AOD hardware audits, audited SI1000-1x Monte Carlo datasets, publication figures, and camera-ready LaTeX manuscript for universal addressable fault-tolerant logic on K186 [[186, 30, 9*]] and K378 [[378, 36, <=12]] 4D single-shot trinomial Koszul qLDPC codes.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "apache-2.0",
+  "creators": [
+    {
+      "name": "Sampaio, João Vitor",
+      "affiliation": "Independent Researcher, Brazil",
+      "orcid": "0009-0007-5090-0524"
+    }
+  ],
+  "keywords": [
+    "quantum error correction",
+    "qLDPC",
+    "Koszul complexes",
+    "fault-tolerant quantum computing",
+    "single-shot decoding",
+    "lattice surgery",
+    "Williamson-Yoder gauging",
+    "fold-transversal gates",
+    "neutral-atom AOD routing"
+  ],
+  "version": "v0.2.1"
+}
