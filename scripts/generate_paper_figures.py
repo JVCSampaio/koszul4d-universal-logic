@@ -9,6 +9,7 @@ All plotted numerical values are loaded directly from the audited JSON datasets 
 """
 from __future__ import annotations
 
+import argparse
 import json
 import math
 from pathlib import Path
@@ -17,18 +18,12 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 
+from koszul_universal.stats import exact_zero_upper_bound, wilson_ci
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = ROOT / "paper"
 OUT.mkdir(parents=True, exist_ok=True)
-
-
-def wilson_ci(k: int, n: int, z: float = 1.959963984540054) -> tuple[float, float, float]:
-    p = k / n
-    denom = 1.0 + z * z / n
-    center = (p + z * z / (2.0 * n)) / denom
-    half = (z / denom) * math.sqrt(p * (1.0 - p) / n + z * z / (4.0 * n * n))
-    return p, max(0.0, center - half), min(1.0, center + half)
 
 
 def configure_style() -> None:
@@ -128,7 +123,7 @@ def make_fig1() -> None:
         (sp["d5_Z"]["rate"], sp["d5_Z"]["ci95"][0], sp["d5_Z"]["ci95"][1]),
         (sp["d7_Z"]["rate"], sp["d7_Z"]["ci95"][0], sp["d7_Z"]["ci95"][1]),
     ]
-    sp_zz_d9_ub = sp["d9_Z"]["ci95"][1]
+    sp_zz_d9_ub = exact_zero_upper_bound(sp["d9_Z"]["shots"])
 
     def plot_err(ax, x, pts, **kw):
         y = np.array([p[0] for p in pts])
@@ -213,10 +208,10 @@ def make_fig1() -> None:
         zorder=5,
     )
     ax1.annotate(
-        "0/20k UB",
+        f"0/20k 1-sided 95% UB\n({sp_zz_d9_ub:.2e})",
         xy=(9.0, sp_zz_d9_ub),
-        xytext=(8.05, 1.3e-4),
-        fontsize=7.6,
+        xytext=(7.65, 1.05e-4),
+        fontsize=7.3,
         color="#A66A00",
         bbox=dict(boxstyle="round,pad=0.18", fc="#FFFDF5", ec=C_ORANGE, lw=0.7),
         arrowprops=dict(arrowstyle="->", color=C_ORANGE, lw=0.9),
@@ -292,7 +287,7 @@ def make_fig1() -> None:
         lw=2.0,
         ls="--",
         ms=6.8,
-        label=r"K378 $Z_0$ Gauging (Depth-14, $Q=959$, 0/2.1M spec)",
+        label=r"K378 $Z_0$ Gauging (Depth-14, $Q=959$, 0/10k blks/cfg)",
     )
     plot_err(
         ax2,
@@ -307,23 +302,23 @@ def make_fig1() -> None:
         label=r"Ablation: K186 19-Tri Min Basis ($R_s=5$: $1.52\times$ higher)",
     )
     ax2.annotate(
-        r"$32/10\mathrm{k}$ vs $21/10\mathrm{k}$" "\n(0/145k vs 25/145k X-spec @ 2e-3)",
+        r"$32/10\mathrm{k}$ vs $21/10\mathrm{k}$" "\n(0/5k vs 2/5k X-blks [25 log] @ 2e-3)",
         xy=(5.28, g19_pt[0]),
         xytext=(5.45, 1.3e-2),
-        fontsize=7.6,
+        fontsize=7.4,
         color="#A63A00",
         bbox=dict(boxstyle="round,pad=0.25", fc="#FFF4EE", ec=C_VERM, lw=0.8),
         arrowprops=dict(arrowstyle="->", color=C_VERM, lw=1.0),
     )
 
-    # IBM Gross Z0 Gauging R_surg=12 (0/10k upper bound)
-    gross_ub = d14["ibm_gross_gauging"]["circuit_Z_10k"]["Z0_ci95"][1]
+    # IBM Gross Z0 Gauging R_surg=12 (exact one-sided 95% binomial UB for 0/10k)
+    gross_ub = exact_zero_upper_bound(d14["ibm_gross_gauging"]["circuit_Z_10k"]["shots"])
     ax2.plot([12.0], [gross_ub], marker="v", color=C_PURPLE, ms=8.0, ls="none", zorder=5)
     ax2.annotate(
-        f"IBM Gross $Z_0$ Gauging\n($R_s=12$, 0/10k, UB {gross_ub:.1e})",
+        f"IBM Gross $Z_0$ Gauging\n($R_s=12$, 0/10k, 1-sided UB {gross_ub:.2e})",
         xy=(12.0, gross_ub),
-        xytext=(7.7, 1.5e-3),
-        fontsize=7.6,
+        xytext=(7.3, 1.5e-3),
+        fontsize=7.3,
         color="#7A285B",
         bbox=dict(boxstyle="round,pad=0.25", fc="#FDF2F8", ec=C_PURPLE, lw=0.8),
         arrowprops=dict(arrowstyle="->", color=C_PURPLE, lw=1.0),
@@ -331,13 +326,13 @@ def make_fig1() -> None:
 
     # K186 29-spectator block rate reference band (Lab 13C & Lab 14)
     bulk_x_rate = d14["k186_isolated_bulk_50k"]["R13_X"]["blk29_hybrid"] / 50000.0
-    ax2.axhline(bulk_x_rate, color=C_TEAL, ls=":", lw=1.4, label=r"K186 Isolated Bulk 29-Spec ($4.0\times 10^{-5}$, $p_{\mathrm{Fisher}}\geq 0.25$)")
+    ax2.axhline(bulk_x_rate, color=C_TEAL, ls=":", lw=1.4, label=r"K186 Isolated Bulk 29-Spec Blk ($4.0\times 10^{-5}$, $p_{\mathrm{Fisher}}\geq 0.25$)")
 
     ax2.set_yscale("log")
     ax2.set_xticks([1, 3, 5, 7, 9, 12])
     ax2.set_xlim(0.3, 12.8)
     ax2.set_ylim(1.5e-5, 2.5e-1)
-    ax2.set_xlabel(r"Surgery Rounds $R_{\mathrm{surg}}$ (Exact $d_{\mathrm{time}} = R_{\mathrm{surg}}$)")
+    ax2.set_xlabel(r"Surgery Rounds $R_{\mathrm{surg}}$ (Validated UB $d_{\mathrm{circ}} \leq R_{\mathrm{surg}}$)")
     ax2.set_ylabel(r"Logical $Z_0$ Measurement Error Rate")
     ax2.set_title("(b) Selective $Z_0$ Gauging & Internal X-Metacheck Ablation")
     ax2.legend(loc="lower left", frameon=True, framealpha=0.93, fontsize=7.3)
@@ -427,12 +422,12 @@ def make_fig2() -> None:
     ax1.text(
         0.02,
         0.03,
-        "Exact invariants (10k shots, d=7):\n"
+        "Exact invariants (10k shots/basis, d=7):\n"
         "• Z0→Z0 = 0/10k,  X1→X1 = 0/10k\n"
-        "• 28 Spectators: 0/560,000 logicals\n"
+        "• 28-Spec blks: 0/10k Z & X (1-sided UB 3.0e-4)\n"
         "• Open BpLsd (500): Z 3/500, X 0/500",
         transform=ax1.transAxes,
-        fontsize=7.4,
+        fontsize=7.3,
         va="bottom",
         bbox=dict(boxstyle="round,pad=0.32", fc="#F7F9FB", ec="#8A99A8", lw=0.85),
     )
@@ -442,99 +437,80 @@ def make_fig2() -> None:
     ax1.set_xticklabels(cats)
     ax1.set_ylim(2.2e-4, 5.5e-2)
     ax1.set_ylabel("Logical Entangling Error Rate (SI1000-1x, p = 0.001)")
-    ax1.set_title(r"(a) Full 5-Phase 2-Merge Selective $\mathrm{CNOT}_{0\to 1}$ (Depth-14)")
+    ax1.set_title(r"(a) 5-Phase 2-Merge Selective $\mathrm{CNOT}_{0\to 1}$ (Depth-14)")
     ax1.legend(loc="upper right", frameon=True, framealpha=0.93, fontsize=7.3)
 
-    # --- Panel (b): Asymmetric Window Theorem + 50k Bulk Crosstalk Control ---
+    # --- Panel (b): Empirical Paired 12-Cell Sliding-Window Matrix + 50k Bulk Control ---
     ds = np.array([5, 7, 9], dtype=float)
-    w3_x = [wilson_ci(d13a[f"d{int(d)}"]["X_W3"]["hybrid"], 10000) for d in ds]
-    wd_z = [wilson_ci(d13a[f"d{int(d)}"]["Z_Wd"]["hybrid"], 10000) for d in ds]
+    paired_path = DATA / "lab13a_paired_window_matrix.json"
+
+    def plot_err2_or_ub(ax, xv, pts, shots_arr, color, marker, ls, lw, label):
+        nz_x, nz_y, nz_lo, nz_hi = [], [], [], []
+        z_x, z_ub = [], []
+        for x_i, (r, lo, hi), n_i in zip(xv, pts, shots_arr):
+            if r > 0.0:
+                nz_x.append(x_i)
+                nz_y.append(r)
+                nz_lo.append(max(0.0, r - lo))
+                nz_hi.append(max(0.0, hi - r))
+            else:
+                z_x.append(x_i)
+                z_ub.append(exact_zero_upper_bound(n_i))
+        if nz_x:
+            ax.errorbar(nz_x, nz_y, yerr=[nz_lo, nz_hi], color=color, marker=marker, ls=ls, lw=lw, ms=6.0, capsize=3.2, elinewidth=1.1, label=label)
+        if z_x:
+            ax.plot(z_x, z_ub, marker="v", color=color, mfc="white", mew=1.5, ms=7.0, ls="none", label=(label + " (0-fail UB)" if not nz_x else None))
+
+    if paired_path.exists():
+        dp = load_json("lab13a_paired_window_matrix.json")["configs"]
+        sh_p = [dp[f"d{int(d)}_Z"]["shots"] for d in ds]
+        z_w3 = [wilson_ci(dp[f"d{int(d)}_Z"]["windows"]["W3"]["primary_fail"], dp[f"d{int(d)}_Z"]["shots"]) for d in ds]
+        z_wd = [wilson_ci(dp[f"d{int(d)}_Z"]["windows"]["Wd"]["primary_fail"], dp[f"d{int(d)}_Z"]["shots"]) for d in ds]
+        x_w3 = [wilson_ci(dp[f"d{int(d)}_X"]["windows"]["W3"]["primary_fail"], dp[f"d{int(d)}_X"]["shots"]) for d in ds]
+        x_wd = [wilson_ci(dp[f"d{int(d)}_X"]["windows"]["Wd"]["primary_fail"], dp[f"d{int(d)}_X"]["shots"]) for d in ds]
+        plot_err2_or_ub(ax2, ds - 0.14, z_w3, sh_p, C_VERM, "s", "-", 2.0, f"Paired Open BpLsd Z, W=3 ({sh_p[0]} sh)")
+        plot_err2_or_ub(ax2, ds - 0.04, z_wd, sh_p, C_BLUE, "o", "-", 2.0, f"Paired Open BpLsd Z, W=d+1 ({sh_p[0]} sh)")
+        plot_err2_or_ub(ax2, ds + 0.06, x_w3, sh_p, C_ORANGE, "^", "--", 1.6, f"Paired Open BpLsd X, W=3 ({sh_p[0]} sh)")
+        plot_err2_or_ub(ax2, ds + 0.16, x_wd, sh_p, C_TEAL, "D", ":", 1.6, f"Paired Open BpLsd X, W=d+1 ({sh_p[0]} sh)")
+    else:
+        w3_x = [wilson_ci(d13a[f"d{int(d)}"]["X_W3"]["hybrid"], 10000) for d in ds]
+        wd_z = [wilson_ci(d13a[f"d{int(d)}"]["Z_Wd"]["hybrid"], 10000) for d in ds]
+        plot_err2_or_ub(ax2, ds - 0.06, w3_x, [10000]*3, C_VERM, "s", "-", 2.0, "Lab 13A Hybrid X, W=3 (10k)")
+        plot_err2_or_ub(ax2, ds + 0.06, wd_z, [10000]*3, C_BLUE, "o", "-", 2.0, "Lab 13A Hybrid Z, W=d+1 (10k)")
 
     # Full-circuit Hybrid reference at d=7,9 (50k)
-    full_x = [
-        (d13c["k186_highstat_50k"]["d7_X"]["hybrid"]["rate"],) + tuple(d13c["k186_highstat_50k"]["d7_X"]["hybrid"]["ci95"]),
-        (d13c["k186_highstat_50k"]["d9_X"]["hybrid"]["rate"],) + tuple(d13c["k186_highstat_50k"]["d9_X"]["hybrid"]["ci95"]),
-    ]
     full_z = [
         (d13c["k186_highstat_50k"]["d7_Z"]["hybrid"]["rate"],) + tuple(d13c["k186_highstat_50k"]["d7_Z"]["hybrid"]["ci95"]),
         (d13c["k186_highstat_50k"]["d9_Z"]["hybrid"]["rate"],) + tuple(d13c["k186_highstat_50k"]["d9_Z"]["hybrid"]["ci95"]),
     ]
+    plot_err2_or_ub(ax2, np.array([7.0, 9.0]) - 0.22, full_z, [50000, 50000], C_NAVY, "P", "-.", 1.5, r"Full-Circuit Hybrid Z (50k): $1.8\times 10^{-4}$ @ d=9")
 
-    def plot_err2(ax, xv, pts, **kw):
-        y = np.array([p[0] for p in pts])
-        lo = np.maximum(0.0, y - np.array([p[1] for p in pts]))
-        hi = np.maximum(0.0, np.array([p[2] for p in pts]) - y)
-        ax.errorbar(xv, y, yerr=[lo, hi], capsize=3.5, elinewidth=1.2, **kw)
-
-    plot_err2(
-        ax2,
-        ds - 0.06,
-        w3_x,
-        color=C_VERM,
-        marker="s",
-        lw=2.0,
-        ms=6.5,
-        label=r"Window $W=3$ ($X$, 10k): 2D Bus Floor ($2.3\times 10^{-3}$)",
-    )
-    plot_err2(
-        ax2,
-        ds + 0.06,
-        wd_z,
-        color=C_BLUE,
-        marker="o",
-        lw=2.0,
-        ms=6.5,
-        label=r"Window $W=d+1$ ($Z$, 10k): Full $d_{\mathrm{time}}$ Restored",
-    )
-    plot_err2(
-        ax2,
-        np.array([7.0, 9.0]) + 0.12,
-        full_x,
-        color=C_TEAL,
-        marker="^",
-        ls="--",
-        lw=1.7,
-        ms=6.0,
-        label=r"Full-Circuit Hybrid $X$ (50k): $6.0\times 10^{-5}$ @ $d=9$",
-    )
-    plot_err2(
-        ax2,
-        np.array([7.0, 9.0]) - 0.12,
-        full_z,
-        color=C_NAVY,
-        marker="D",
-        ls=":",
-        lw=1.7,
-        ms=5.5,
-        label=r"Full-Circuit Hybrid $Z$ (50k): $1.8\times 10^{-4}$ @ $d=9$",
-    )
-
-    # Spectator control callout box from Lab 14
+    # Spectator control callout box from Lab 14 & Lab 13A
     f_r11z = d14["fisher_crosstalk_tests"]["R11_Z"]["fisher_p_two_sided"]
     f_r11x = d14["fisher_crosstalk_tests"]["R11_X"]["fisher_p_two_sided"]
     f_r13z = d14["fisher_crosstalk_tests"]["R13_Z"]["fisher_p_two_sided"]
     f_r13x = d14["fisher_crosstalk_tests"]["R13_X"]["fisher_p_two_sided"]
     ax2.text(
         0.02,
-        0.04,
-        "4D Bulk Spectator Control (50k shots, Lab 14):\n"
-        f"• d=7 (R=11): Surg 3/50k vs Bulk 0–2/50k (p={f_r11z:.2f}, {f_r11x:.2f})\n"
-        f"• d=9 (R=13): Surg 2/50k vs Bulk 0–2/50k (p={f_r13z:.2f}, {f_r13x:.2f})\n"
-        "• W=3 4D spectators (10k): 0 / 870,000 logicals",
+        0.03,
+        "4D Bulk Spectator Block Controls (hollow ▼ = 0-fail 1-sided 95% UB):\n"
+        f"• Lab 14 (50k): R=11 Surg 3/50k vs Bulk 0–2/50k (p={f_r11z:.2f}, {f_r11x:.2f})\n"
+        f"• Lab 14 (50k): R=13 Surg 2/50k vs Bulk 0–2/50k (p={f_r13z:.2f}, {f_r13x:.2f})\n"
+        "• Lab 13A (10k/cfg): X_W3 0/10k blks/cfg; Z_Wd d5=1/10k, d7/9=0/10k",
         transform=ax2.transAxes,
-        fontsize=7.4,
+        fontsize=6.9,
         va="bottom",
-        bbox=dict(boxstyle="round,pad=0.35", fc="#EEF8F4", ec=C_TEAL, lw=0.85),
+        bbox=dict(boxstyle="round,pad=0.32", fc="#EEF8F4", ec=C_TEAL, lw=0.85),
     )
 
     ax2.set_yscale("log")
     ax2.set_xticks([5, 7, 9])
-    ax2.set_xticklabels(["d = 5\n(W=6)", "d = 7\n(W=8)", "d = 9\n(W=10)"])
+    ax2.set_xticklabels(["d = 5\n(W=3 vs 6)", "d = 7\n(W=3 vs 8)", "d = 9\n(W=3 vs 10)"])
     ax2.set_xlim(4.45, 9.55)
-    ax2.set_ylim(1.5e-5, 2.0e-2)
+    ax2.set_ylim(3.0e-5, 2.2e-1)
     ax2.set_ylabel("Logical Bridge Error Rate (SI1000-1x, p = 0.001)")
-    ax2.set_title("(b) Asymmetric Sliding-Window Law & Bulk Crosstalk Control")
-    ax2.legend(loc="upper right", frameon=True, framealpha=0.93, fontsize=7.1)
+    ax2.set_title("(b) Empirical Paired Sliding-Window Matrix & Bulk Control")
+    ax2.legend(loc="upper right", frameon=True, framealpha=0.93, fontsize=6.8)
 
     fig.tight_layout(pad=1.3)
     out_path = OUT / "fig2_cnot_and_window_theorem.png"
@@ -557,8 +533,8 @@ def make_fig3() -> None:
 
     # --- Panel (a): 30-Logical-Qubit Bare Footprint Comparison (apples-to-apples) ---
     labels = [
-        "K186 + Surf d=9\n(4D SS, d=9*, Depth-14)",
-        "K378 Bulk (norm. 30 log)\n(4D SS, d≤12, +9.5% adapt.)",
+        "K186 + Surf d=9\n(4D SS, d=9, Depth-14)",
+        "K378 Bulk (norm. 30 log)\n(4D SS, d=12, +9.5% adapt.)",
         "2.5× IBM Gross + Gauging\n(2D BB, d=12, Depth-7/10)",
         "5× MS-96 Bulk Only\n(4D SS, d=8*, Depth-8)",
         "30× Planar Surface d=9\n(Bare: 31×161+5, Depth-4)",
@@ -675,6 +651,12 @@ def make_fig3() -> None:
 
 
 def main() -> None:
+    global OUT
+    parser = argparse.ArgumentParser(description="Generate the 3 publication-grade figures from data/*.json.")
+    parser.add_argument("--out-dir", type=str, default=str(OUT), help="Output directory (defaults to paper/).")
+    args = parser.parse_args()
+    OUT = Path(args.out_dir)
+    OUT.mkdir(parents=True, exist_ok=True)
     configure_style()
     make_fig1()
     make_fig2()

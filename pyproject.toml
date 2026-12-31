@@ -1,23 +1,28 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "koszul4d-universal-logic"
-version = "0.2.1"
+dynamic = ["version"]
 description = "Universal addressable fault-tolerant logic on 4D trinomial Koszul single-shot qLDPC codes (K186 and K378) via Depth-14 Williamson-Yoder gauging, Fold-H/Fold-CZ, and sheared AOD neutral-atom compilation."
 readme = "README.md"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24",
     "scipy>=1.10",
     "stim>=1.14",
-    "ldpc>=2.0",
+    # ldpc 3.0.0 changed BpOsdDecoder/BpLsdDecoder constructor keywords (error_channel, max_iter, bp_method).
+    # Pinned to the validated 2.x API (tested with ldpc 2.4.1 and stim 1.16.0).
+    "ldpc>=2.0,<3.0",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=7.0", "matplotlib>=3.7"]
+
+[tool.setuptools.dynamic]
+version = {attr = "koszul_universal._version.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["koszul_universal*"]

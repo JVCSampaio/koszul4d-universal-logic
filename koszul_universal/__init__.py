@@ -1,11 +1,16 @@
 """
 koszul_universal: Universal Addressable Fault-Tolerant Logic on 4D Single-Shot Koszul qLDPC Codes.
 """
+from ._version import __version__
 from .algebra import (
+    TRINOMIAL_SPECS,
+    MANUSCRIPT_ERRONEOUS_SPECS_NEGATIVE_CONTROLS,
     K186_Z0_W9_QUBITS,
     K378_Z0_W12_QUBITS,
     K186_SIX_F32_LINE_REPS,
+    build_trinomial_4d_koszul_from_spec,
     build_trinomial_4d_koszul,
+    parse_manuscript_trinomial_specs,
     build_hodge_involution_J,
     verify_fold_H,
     verify_fold_CZ,
@@ -30,11 +35,19 @@ from .circuits import (
     build_full_2merge_cnot_circuit,
     build_surface_2patch_surgery_si1000,
     verify_universal_gadget_tableaus,
+    verify_phase_injection_exact_matrices,
+    verify_cnot_pauli_generators_and_choi,
+    validate_witness_on_circuit,
 )
 from .hardware_aod import (
     build_orthogonal_sheared_lattice,
     verify_sheared_6x6_zero_ghosts,
     compute_neutral_atom_shuttling_budget,
 )
-
-__version__ = "0.2.0"
+from .stats import (
+    exact_zero_upper_bound,
+    wilson_ci,
+    clopper_pearson_ci,
+    risk_difference_ci,
+    summarize_spectator_record,
+)

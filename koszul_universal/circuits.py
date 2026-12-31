@@ -684,8 +684,18 @@ def build_surface_2patch_surgery_si1000(d: int, basis: str = "Z", R_pre: int = 2
 
 
 def verify_universal_gadget_tableaus(trials: int = 50) -> dict:
-    """Verifies exact selective 2-merge CNOT and 1-merge phase/magic injection via stim.TableauSimulator."""
-    ok_cnot = ok_phase = 0
+    """
+    Verifies Clifford stabilizer-tableau gadgets via stim.TableauSimulator:
+      1. 2-merge CNOT gadget on (|+0>, ancilla |+>, spectator |+>) across `trials` random seeds.
+      2. 1-merge Clifford S-gate injection (ancilla H -> S = |+i>, correction Z^(m_zz XOR m_x))
+         on input |+> -> |+i> (+1 eigenstate of Y).
+    NOTE: This Tableau check tests the Clifford S gate (theta = pi/2), NOT the non-Clifford T gate.
+    For exact complex-matrix verification of BOTH S (theta = pi/2) and T (theta = pi/4) across all
+    4 measurement branches (z, m) and negative-control testing of the old Clifford correction on T,
+    use `verify_phase_injection_exact_matrices()`. For full Pauli-generator & Choi fidelity
+    verification of the 2-merge CNOT including spectators, use `verify_cnot_pauli_generators_and_choi()`.
+    """
+    ok_cnot = ok_s_gate = 0
     for t in range(trials):
         s = stim.TableauSimulator(seed=t)
         s.h(0); s.h(2); s.h(3)
@@ -699,6 +709,7 @@ def verify_universal_gadget_tableaus(trials: int = 50) -> dict:
                 and s.peek_observable_expectation(stim.PauliString("___X")) == 1):
             ok_cnot += 1
 
+        # Clifford S-gate injection test (ancilla |+i> = S|+>, theta = pi/2, correction Z^(z XOR m))
         s2 = stim.TableauSimulator(seed=1000 + t)
         s2.h(0); s2.h(2); s2.s(2); s2.h(3)
         m_zz2 = s2.measure_observable(stim.PauliString("Z_Z_"))
@@ -706,5 +717,304 @@ def verify_universal_gadget_tableaus(trials: int = 50) -> dict:
         if m_zz2 ^ m_x2: s2.z(0)
         if (s2.peek_observable_expectation(stim.PauliString("Y___")) == 1
                 and s2.peek_observable_expectation(stim.PauliString("___X")) == 1):
-            ok_phase += 1
-    return {"cnot_passed": ok_cnot, "phase_passed": ok_phase, "trials": trials}
+            ok_s_gate += 1
+    return {
+        "cnot_passed": ok_cnot,
+        "s_gate_passed": ok_s_gate,
+        "phase_passed": ok_s_gate,  # backward-compatible alias (Clifford S gate only)
+        "phase_gate_tested": "Clifford_S_only",
+        "trials": trials,
+    }
+
+
+def _operator_distance_up_to_global_phase(U: np.ndarray, V: np.ndarray) -> float:
+    """Frobenius distance min_{phi} ||U - e^{i phi} V||_F for square complex matrices."""
+    overlap = np.vdot(V, U)
+    phase = 1.0 + 0.0j if abs(overlap) < 1e-15 else overlap / abs(overlap)
+    return float(np.linalg.norm(U - phase * V))
+
+
+def verify_phase_injection_exact_matrices() -> dict:
+    """
+    Independent exact complex-matrix verification of 1-merge phase injection over ALL 4
+    measurement branches (z, m) in {0, 1}^2, for both Clifford S (theta=pi/2) and
+    non-Clifford T (theta=pi/4), plus an explicit negative control applying the old
+    Clifford correction Z^(m XOR z) to T.
+
+    Conventions (data qubit 0, ancilla qubit 1):
+      - Ancilla state: |A_theta> = (|0> + exp(i*theta)|1>) / sqrt(2)
+      - z in {0, 1}: Z_0 Z_1 measurement outcome (0 -> +1, 1 -> -1)
+      - m in {0, 1}: X_1 measurement outcome (0 -> +1, 1 -> -1)
+      - Normalized conditional data operator:
+            D(z, m) = diag( (-1)^(z*m) * exp(i*theta*z), (-1)^((1-z)*m) * exp(i*theta*(1-z)) )
+      - Exact conditional correction:
+            C(z, m) = Z^m diag(1, exp(2*i*theta*z))
+        giving C(z, m) @ D(z, m) = e^{i*phi} diag(1, exp(i*theta)).
+        * For S (theta = pi/2): C(z, m) = Z^(m XOR z) (pure Pauli frame update).
+        * For T (theta = pi/4): C(z, m) = Z^m S^z (requires conditional Clifford S^z!).
+    """
+    ket0 = np.array([1.0, 0.0], dtype=np.complex128)
+    ket1 = np.array([0.0, 1.0], dtype=np.complex128)
+    ket_plus = (ket0 + ket1) / np.sqrt(2.0)
+    ket_minus = (ket0 - ket1) / np.sqrt(2.0)
+    I2 = np.eye(2, dtype=np.complex128)
+    Z2 = np.diag([1.0, -1.0]).astype(np.complex128)
+    ZZ = np.kron(Z2, Z2)
+    P_ZZ = {0: 0.5 * (np.eye(4) + ZZ), 1: 0.5 * (np.eye(4) - ZZ)}
+    bra_X = {0: ket_plus.conj(), 1: ket_minus.conj()}
+
+    def run_gate(theta: float, corr_fn) -> dict:
+        target = np.diag([1.0, np.exp(1j * theta)]).astype(np.complex128)
+        anc = (ket0 + np.exp(1j * theta) * ket1) / np.sqrt(2.0)
+        branches = {}
+        max_err = 0.0
+        for z in (0, 1):
+            for m in (0, 1):
+                # Construct actual 2x2 Kraus operator directly from projective measurement on C^2 (x) C^2
+                K = np.zeros((2, 2), dtype=np.complex128)
+                for col_idx, basis_vec in enumerate((ket0, ket1)):
+                    psi_in = np.kron(basis_vec, anc)
+                    psi_post_zz = P_ZZ[z] @ psi_in
+                    # Project ancilla onto <+| or <-|
+                    out_vec = np.kron(I2, bra_X[m][None, :]) @ psi_post_zz
+                    K[:, col_idx] = out_vec
+                # Branch probability is 1/4 for every (z, m), so normalized operator is 2*K
+                D_actual = 2.0 * K
+                D_formula = np.diag([
+                    ((-1) ** (z * m)) * np.exp(1j * theta * z),
+                    ((-1) ** ((1 - z) * m)) * np.exp(1j * theta * (1 - z)),
+                ])
+                formula_err = float(np.linalg.norm(D_actual - D_formula))
+                C = corr_fn(z, m)
+                op_err = _operator_distance_up_to_global_phase(C @ D_actual, target)
+                max_err = max(max_err, op_err)
+                branches[f"z{z}_m{m}"] = {
+                    "formula_err": formula_err,
+                    "op_err": op_err,
+                    "passed": bool(formula_err < 1e-12 and op_err < 1e-12),
+                }
+        return {
+            "branches": branches,
+            "max_op_err": max_err,
+            "all_passed": all(v["passed"] for v in branches.values()),
+        }
+
+    s_corr = lambda z, m: Z2 if (m ^ z) else I2
+    t_corr = lambda z, m: (Z2 if m else I2) @ np.diag([1.0, (1j) ** z])
+    old_clifford_corr = s_corr
+
+    res_S = run_gate(np.pi / 2.0, s_corr)
+    res_T = run_gate(np.pi / 4.0, t_corr)
+    res_T_neg_control = run_gate(np.pi / 4.0, old_clifford_corr)
+
+    # Verify negative control explicitly fails on both z=1 branches and passes on z=0 branches
+    neg_control_caught_z1_failure = (
+        res_T_neg_control["branches"]["z0_m0"]["passed"]
+        and res_T_neg_control["branches"]["z0_m1"]["passed"]
+        and (not res_T_neg_control["branches"]["z1_m0"]["passed"])
+        and (not res_T_neg_control["branches"]["z1_m1"]["passed"])
+        and res_T_neg_control["branches"]["z1_m0"]["op_err"] > 0.7
+        and res_T_neg_control["branches"]["z1_m1"]["op_err"] > 0.7
+    )
+    return {
+        "S_gate": res_S,
+        "T_gate": res_T,
+        "T_gate_old_Z_m_xor_z_negative_control": res_T_neg_control,
+        "negative_control_caught_z1_failure": bool(neg_control_caught_z1_failure),
+    }
+
+
+def verify_cnot_pauli_generators_and_choi() -> dict:
+    """
+    Independent exact complex-matrix verification of the 2-merge selective CNOT_{0->1} gadget
+    on 4 qubits: control (0), target (1), ancilla bus (2, initialized in |+>), spectator (3).
+
+    Checks ALL 8 measurement outcome branches (m_ZZ, m_XX, m_Z) in {0, 1}^3:
+      1. Exact 8x8 effective unitary on (control, target, spectator) equals CNOT_{0->1} (x) I_spec
+         up to global phase (Choi / entanglement fidelity F_e = 1.000000).
+      2. Exact Heisenberg action on the complete 6-element Pauli generating set:
+           X_0 I_1 I_s -> X_0 X_1 I_s
+           Z_0 I_1 I_s -> Z_0 I_1 I_s
+           I_0 X_1 I_s -> I_0 X_1 I_s
+           I_0 Z_1 I_s -> Z_0 Z_1 I_s
+           I_0 I_1 X_s -> I_0 I_1 X_s
+           I_0 I_1 Z_s -> I_0 I_1 Z_s
+    """
+    I2 = np.eye(2, dtype=np.complex128)
+    X2 = np.array([[0.0, 1.0], [1.0, 0.0]], dtype=np.complex128)
+    Z2 = np.diag([1.0, -1.0]).astype(np.complex128)
+    ket0 = np.array([1.0, 0.0], dtype=np.complex128)
+    ket1 = np.array([0.0, 1.0], dtype=np.complex128)
+    ket_plus = (ket0 + ket1) / np.sqrt(2.0)
+
+    def kron_all(*mats: np.ndarray) -> np.ndarray:
+        out = mats[0]
+        for m in mats[1:]:
+            out = np.kron(out, m)
+        return out
+
+    # Target unitary on 3 logical qubits (0:ctrl, 1:tgt, 2:spec)
+    P0 = np.diag([1.0, 0.0]).astype(np.complex128)
+    P1 = np.diag([0.0, 1.0]).astype(np.complex128)
+    U_target = kron_all(P0, I2, I2) + kron_all(P1, X2, I2)
+
+    # 4-qubit projectors: ordering (0:ctrl, 1:tgt, 2:bus, 3:spec)
+    I16 = np.eye(16, dtype=np.complex128)
+    ZZ_02 = kron_all(Z2, I2, Z2, I2)
+    XX_12 = kron_all(I2, X2, X2, I2)
+    P_ZZ = {0: 0.5 * (I16 + ZZ_02), 1: 0.5 * (I16 - ZZ_02)}
+    P_XX = {0: 0.5 * (I16 + XX_12), 1: 0.5 * (I16 - XX_12)}
+    bra_Z = {0: ket0.conj(), 1: ket1.conj()}
+
+    # Complete Pauli generating set on (ctrl, tgt, spec) and expected images under CNOT_{0->1} (x) I_s
+    pauli_gens = {
+        "XII": (kron_all(X2, I2, I2), kron_all(X2, X2, I2)),
+        "ZII": (kron_all(Z2, I2, I2), kron_all(Z2, I2, I2)),
+        "IXI": (kron_all(I2, X2, I2), kron_all(I2, X2, I2)),
+        "IZI": (kron_all(I2, Z2, I2), kron_all(Z2, Z2, I2)),
+        "IIX": (kron_all(I2, I2, X2), kron_all(I2, I2, X2)),
+        "IIZ": (kron_all(I2, I2, Z2), kron_all(I2, I2, Z2)),
+    }
+
+    max_unitary_err = 0.0
+    max_pauli_err = 0.0
+    min_choi_fidelity = 1.0
+    n_branches_passed = 0
+
+    for m_zz in (0, 1):
+        for m_xx in (0, 1):
+            for m_z in (0, 1):
+                # Build 8x8 Kraus operator on (ctrl, tgt, spec)
+                K = np.zeros((8, 8), dtype=np.complex128)
+                proj_bus = kron_all(I2, I2, bra_Z[m_z][None, :], I2)
+                for col in range(8):
+                    e_col = np.zeros(8, dtype=np.complex128)
+                    e_col[col] = 1.0
+                    # Embed (ctrl, tgt, spec) -> (ctrl, tgt, bus=|+>, spec)
+                    b0 = (col >> 2) & 1
+                    b1 = (col >> 1) & 1
+                    bs = col & 1
+                    psi4 = kron_all(
+                        ket1 if b0 else ket0,
+                        ket1 if b1 else ket0,
+                        ket_plus,
+                        ket1 if bs else ket0,
+                    )
+                    psi4 = P_XX[m_xx] @ (P_ZZ[m_zz] @ psi4)
+                    K[:, col] = proj_bus @ psi4
+
+                # Each of the 8 branches has exact probability 1/8 -> normalize by sqrt(8)
+                U_raw = np.sqrt(8.0) * K
+                corr = kron_all(
+                    Z2 if m_xx else I2,
+                    X2 if (m_zz ^ m_z) else I2,
+                    I2,
+                )
+                U_eff = corr @ U_raw
+                u_err = _operator_distance_up_to_global_phase(U_eff, U_target)
+                choi_fid = float((abs(np.trace(U_target.conj().T @ U_eff)) / 8.0) ** 2)
+                max_unitary_err = max(max_unitary_err, u_err)
+                min_choi_fidelity = min(min_choi_fidelity, choi_fid)
+
+                p_ok = True
+                for _, (P_in, P_exp) in pauli_gens.items():
+                    P_out = U_eff @ P_in @ U_eff.conj().T
+                    pe = float(np.linalg.norm(P_out - P_exp))
+                    max_pauli_err = max(max_pauli_err, pe)
+                    if pe > 1e-12:
+                        p_ok = False
+                if u_err < 1e-12 and abs(choi_fid - 1.0) < 1e-12 and p_ok:
+                    n_branches_passed += 1
+
+    return {
+        "branches_tested": 8,
+        "branches_passed": n_branches_passed,
+        "min_choi_fidelity": min_choi_fidelity,
+        "max_unitary_err": max_unitary_err,
+        "max_pauli_generator_err": max_pauli_err,
+        "all_passed": bool(n_branches_passed == 8),
+    }
+
+
+_STIM_NOISE_GATES = frozenset({
+    "X_ERROR", "Y_ERROR", "Z_ERROR",
+    "DEPOLARIZE1", "DEPOLARIZE2",
+    "PAULI_CHANNEL_1", "PAULI_CHANNEL_2",
+    "CORRELATED_ERROR", "ELSE_CORRELATED_ERROR",
+    "E", "ELSE_CORRELATED_ERROR",
+    "HERALDED_ERASE", "HERALDED_PAULI_CHANNEL_1",
+})
+
+
+def validate_witness_on_circuit(c: stim.Circuit, explained_errs: list) -> dict:
+    """
+    Validate an explained Stim error witness in two independent ways:
+      1. DEM algebraic check: XOR of all dem_error_terms has zero detector syndrome
+         and flips >= 1 logical observable.
+      2. Deterministic physical fault reinjection: strip all noise from the original
+         flattened circuit, deterministically inject the exact Pauli faults from each
+         ExplainedError's CircuitErrorLocation at its exact instruction index, compile
+         a noiseless detector sampler, and assert zero triggered detectors and exact
+         observable-flip agreement with the DEM check.
+    """
+    c_flat = c.flattened()
+    dem_det_xor: set[int] = set()
+    dem_obs_xor: set[int] = set()
+    inject_at: dict[int, list[list[tuple[str, int]]]] = {}
+    all_locations_resolved = True
+
+    for ee in explained_errs:
+        for t in ee.dem_error_terms:
+            dt = t.dem_target
+            if dt.is_relative_detector_id():
+                dem_det_xor.symmetric_difference_update({dt.val})
+            elif dt.is_logical_observable_id():
+                dem_obs_xor.symmetric_difference_update({dt.val})
+        if not ee.circuit_error_locations:
+            all_locations_resolved = False
+            continue
+        loc = ee.circuit_error_locations[0]
+        if not loc.stack_frames or not loc.flipped_pauli_product:
+            all_locations_resolved = False
+            continue
+        inst_idx = int(loc.stack_frames[0].instruction_offset)
+        paulis = [
+            (str(gt.gate_target.pauli_type), int(gt.gate_target.qubit_value))
+            for gt in loc.flipped_pauli_product
+        ]
+        inject_at.setdefault(inst_idx, []).append(paulis)
+
+    dem_obs_sorted = sorted(dem_obs_xor)
+    dem_zero_syn = (len(dem_det_xor) == 0)
+
+    # Physical reinjection into a noiseless copy of c_flat using deterministic p=1.0 CORRELATED_ERROR faults
+    # (so Stim's detector sampler evaluates deviations against the exact noiseless reference circuit!)
+    phys_zero_syn = False
+    phys_flipped_obs: list[int] = []
+    phys_verified = False
+    if all_locations_resolved and len(explained_errs) > 0:
+        c_inj = stim.Circuit()
+        for idx, inst in enumerate(c_flat):
+            if inst.name not in _STIM_NOISE_GATES:
+                if inst.name in ("M", "MX", "MY", "MZ", "MR", "MRX", "MRY", "MRZ") and inst.gate_args_copy():
+                    c_inj.append(inst.name, inst.targets_copy())
+                else:
+                    c_inj.append(inst)
+            if idx in inject_at:
+                for pauli_prod in inject_at[idx]:
+                    targets = [getattr(stim, f"target_{pt.lower()}")(q) for pt, q in pauli_prod]
+                    c_inj.append("CORRELATED_ERROR", targets, 1.0)
+        d_samp, o_samp = c_inj.compile_detector_sampler(seed=0).sample(1, separate_observables=True)
+        phys_zero_syn = bool(not np.any(d_samp))
+        phys_flipped_obs = [int(i) for i in np.flatnonzero(o_samp[0])]
+        phys_verified = bool(phys_zero_syn and len(phys_flipped_obs) > 0 and phys_flipped_obs == dem_obs_sorted)
+
+    return {
+        "weight_physical_faults": len(explained_errs),
+        "zero_detector_syndrome": dem_zero_syn,
+        "flipped_observables": dem_obs_sorted,
+        "physical_reinjection_zero_detectors": phys_zero_syn,
+        "physical_reinjection_flipped_observables": phys_flipped_obs,
+        "physical_reinjection_verified": phys_verified,
+        "valid_logical_witness": bool(dem_zero_syn and len(dem_obs_sorted) > 0 and phys_verified),
+    }

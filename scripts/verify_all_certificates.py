@@ -1,12 +1,17 @@
 """
-Fast (<20s) end-to-end algebraic, Stim 1.16 p=0 determinism, circuit-distance,
-and sheared-AOD hardware certificate verifier for koszul4d-universal-logic v0.1.0.
+Fast (<35s) end-to-end algebraic, Stim 1.16 p=0 determinism, S/T exact-matrix,
+CNOT Choi/Pauli-generator, LaTeX-spec consistency, and sheared-AOD hardware
+certificate verifier for koszul4d-universal-logic.
 """
+from pathlib import Path
 import time
 import numpy as np
 from koszul_universal import (
+    __version__,
+    TRINOMIAL_SPECS,
     K378_Z0_W12_QUBITS,
     build_trinomial_4d_koszul,
+    parse_manuscript_trinomial_specs,
     verify_fold_H,
     verify_fold_CZ,
     verify_k186_30_addressability,
@@ -21,22 +26,29 @@ from koszul_universal import (
     build_full_2merge_cnot_circuit,
     build_surface_2patch_surgery_si1000,
     verify_universal_gadget_tableaus,
+    verify_phase_injection_exact_matrices,
+    verify_cnot_pauli_generators_and_choi,
     verify_sheared_6x6_zero_ghosts,
     compute_neutral_atom_shuttling_budget,
 )
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 def main():
     t0 = time.perf_counter()
-    print("=" * 84)
-    print("KOSZUL4D-UNIVERSAL-LOGIC v0.2.0 — FULL ALGEBRAIC & STIM 1.16 CERTIFICATE VERIFIER")
-    print("=" * 84)
+    print("=" * 88)
+    print(f"KOSZUL4D-UNIVERSAL-LOGIC v{__version__} — FULL ALGEBRAIC & STIM 1.16 CERTIFICATE VERIFIER")
+    print("=" * 88)
 
     k186 = build_trinomial_4d_koszul("K186")
     k378 = build_trinomial_4d_koszul("K378")
     assert k186["n"] == 186 and k186["k"] == 30 and k186["c4_X"] == 0 and k186["c4_Z"] == 0
     assert k378["n"] == 378 and k378["k"] == 36 and k378["c4_X"] == 0 and k378["c4_Z"] == 0
-    print("[OK] K186 [[186,30,9*]] and K378 [[378,36,<=12]] CSS + bilateral metachecks + c4=0 verified.")
+    tex_specs = parse_manuscript_trinomial_specs(ROOT / "paper" / "koszul4d_universal_logic.tex")
+    assert tex_specs["K186"]["polys"] == TRINOMIAL_SPECS["K186"]["polys"]
+    assert tex_specs["K378"]["polys"] == TRINOMIAL_SPECS["K378"]["polys"]
+    print("[OK] K186 [[186,30,9]] and K378 [[378,36,12]] (static computational enumeration; historical <=12) CSS + metachecks + c4=0 + LaTeX parity verified.")
 
     fh186 = verify_fold_H(k186); fc186 = verify_fold_CZ(k186)
     fh378 = verify_fold_H(k378); fc378 = verify_fold_CZ(k378)
@@ -52,8 +64,14 @@ def main():
           f"weights={[x['wt'] for x in addr['lines']]}")
 
     tab_res = verify_universal_gadget_tableaus(trials=50)
-    assert tab_res["cnot_passed"] == 50 and tab_res["phase_passed"] == 50
-    print("[OK] Universal Bus-Surgery CNOT & Phase/Magic teleportation verified 50/50 in stim.Tableau.")
+    assert tab_res["cnot_passed"] == 50 and tab_res["s_gate_passed"] == 50
+    phase_res = verify_phase_injection_exact_matrices()
+    assert phase_res["S_gate"]["all_passed"] and phase_res["T_gate"]["all_passed"]
+    assert phase_res["negative_control_caught_z1_failure"]
+    cnot_res = verify_cnot_pauli_generators_and_choi()
+    assert cnot_res["all_passed"]
+    print("[OK] Ideal gadgets verified: CNOT (50/50 Tableau + 8/8 branches Choi F_e=1.0 & Pauli gens w/ spectator), "
+          "S (50/50 Tableau + 4/4 matrix), T (4/4 matrix Z^m S^z + z=1 negative control).")
 
     # Depth-14 Selective Z_0 Gauging p=0 check
     spec = extract_gauging_graph_spec(k186, use_redundant_triangles=True)

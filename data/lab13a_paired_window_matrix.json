@@ -1,0 +1,480 @@
+{
+  "metadata": {
+    "package": "koszul4d-universal-logic",
+    "version": "0.2.1",
+    "stim_version": "1.16.0",
+    "ldpc_version": "2.4.1",
+    "description": "Complete 12-cell paired same-shot sliding-window decoding matrix (d in {5,7,9}, basis in {Z,X}, W in {3, d+1}) isolating window width within each fixed basis and distance. Preserves original data/lab13a_window_theorem.json untouched.",
+    "total_wall_s": 1348.76
+  },
+  "configs": {
+    "d5_Z": {
+      "d": 5,
+      "basis": "Z",
+      "Q_tot": 567,
+      "R_pre": 2,
+      "R_surg": 5,
+      "R_post": 2,
+      "noise_model": "SI1000-1x",
+      "p": 0.001,
+      "shots": 1000,
+      "seed": 20261730,
+      "circuit_sha256_16": "b50e19a02687599a",
+      "n_detectors": 1416,
+      "n_dem_errors": 19101,
+      "n_spectators": 29,
+      "decoder": {
+        "name": "ldpc.BpLsdDecoder",
+        "ldpc_version": "2.4.1",
+        "bp_method": "minimum_sum",
+        "max_iter": 25,
+        "ms_scaling_factor": 0.625,
+        "lsd_method": "lsd_0",
+        "lsd_order": 0,
+        "stride": 1
+      },
+      "windows": {
+        "W3": {
+          "W": 3,
+          "primary_fail": 14,
+          "primary_rate": 0.014,
+          "primary_wilson_ci95": [
+            0.00835757513042392,
+            0.02336203411753566
+          ],
+          "primary_onesided_95_ub": null,
+          "spec29_failed_blocks": 0,
+          "spec29_block_rate": 0.0,
+          "spec29_block_wilson_ci95": [
+            2.168404344971009e-19,
+            0.0038267584855551234
+          ],
+          "spec29_block_onesided_95_ub": 0.0029912495450953314,
+          "spec29_failed_logicals_sum": 0,
+          "p50_us": 391559.64998644777,
+          "p99_us": 635503.8749944651
+        },
+        "Wd": {
+          "W": 6,
+          "primary_fail": 8,
+          "primary_rate": 0.008,
+          "primary_wilson_ci95": [
+            0.004059195818806103,
+            0.015706334530980144
+          ],
+          "primary_onesided_95_ub": null,
+          "spec29_failed_blocks": 0,
+          "spec29_block_rate": 0.0,
+          "spec29_block_wilson_ci95": [
+            2.168404344971009e-19,
+            0.0038267584855551234
+          ],
+          "spec29_block_onesided_95_ub": 0.0029912495450953314,
+          "spec29_failed_logicals_sum": 0,
+          "p50_us": 1130027.5499961572,
+          "p99_us": 1636423.7389960908
+        }
+      },
+      "paired_mcnemar_W3_vs_Wd": {
+        "both_ok": 980,
+        "only_W3_fail_b": 12,
+        "only_Wd_fail_c": 6,
+        "both_fail": 2,
+        "mcnemar_p_two_sided": 0.237884521484375,
+        "rate_diff_W3_minus_Wd": 0.006
+      },
+      "wall_s": 164.57,
+      "circuit_sha256": "b50e19a02687599ae73a15f7672e1420f04a806f521b4676fd0012f8a92baac0"
+    },
+    "d5_X": {
+      "d": 5,
+      "basis": "X",
+      "Q_tot": 567,
+      "R_pre": 2,
+      "R_surg": 5,
+      "R_post": 2,
+      "noise_model": "SI1000-1x",
+      "p": 0.001,
+      "shots": 1000,
+      "seed": 20261731,
+      "circuit_sha256_16": "fe3eb63939bf5205",
+      "n_detectors": 1564,
+      "n_dem_errors": 19683,
+      "n_spectators": 29,
+      "decoder": {
+        "name": "ldpc.BpLsdDecoder",
+        "ldpc_version": "2.4.1",
+        "bp_method": "minimum_sum",
+        "max_iter": 25,
+        "ms_scaling_factor": 0.625,
+        "lsd_method": "lsd_0",
+        "lsd_order": 0,
+        "stride": 1
+      },
+      "windows": {
+        "W3": {
+          "W": 3,
+          "primary_fail": 2,
+          "primary_rate": 0.002,
+          "primary_wilson_ci95": [
+            0.000548643588120728,
+            0.007262807863492177
+          ],
+          "primary_onesided_95_ub": null,
+          "spec29_failed_blocks": 1,
+          "spec29_block_rate": 0.001,
+          "spec29_block_wilson_ci95": [
+            0.00017654637062607852,
+            0.0056425585979579355
+          ],
+          "spec29_block_onesided_95_ub": null,
+          "spec29_failed_logicals_sum": 14,
+          "p50_us": 135607.59999381844,
+          "p99_us": 306159.1370019594
+        },
+        "Wd": {
+          "W": 6,
+          "primary_fail": 2,
+          "primary_rate": 0.002,
+          "primary_wilson_ci95": [
+            0.000548643588120728,
+            0.007262807863492177
+          ],
+          "primary_onesided_95_ub": null,
+          "spec29_failed_blocks": 1,
+          "spec29_block_rate": 0.001,
+          "spec29_block_wilson_ci95": [
+            0.00017654637062607852,
+            0.0056425585979579355
+          ],
+          "spec29_block_onesided_95_ub": null,
+          "spec29_failed_logicals_sum": 9,
+          "p50_us": 602732.8499912983,
+          "p99_us": 975536.9369927212
+        }
+      },
+      "paired_mcnemar_W3_vs_Wd": {
+        "both_ok": 997,
+        "only_W3_fail_b": 1,
+        "only_Wd_fail_c": 1,
+        "both_fail": 1,
+        "mcnemar_p_two_sided": 1.0,
+        "rate_diff_W3_minus_Wd": 0.0
+      },
+      "wall_s": 80.66,
+      "circuit_sha256": "fe3eb63939bf52052155e8169e5c17e579cfbcbc34b0c33eb022bc68fd8ce2c6"
+    },
+    "d7_Z": {
+      "d": 7,
+      "basis": "Z",
+      "Q_tot": 623,
+      "R_pre": 2,
+      "R_surg": 7,
+      "R_post": 2,
+      "noise_model": "SI1000-1x",
+      "p": 0.001,
+      "shots": 1000,
+      "seed": 20261930,
+      "circuit_sha256_16": "97b81d495db25937",
+      "n_detectors": 1872,
+      "n_dem_errors": 24280,
+      "n_spectators": 29,
+      "decoder": {
+        "name": "ldpc.BpLsdDecoder",
+        "ldpc_version": "2.4.1",
+        "bp_method": "minimum_sum",
+        "max_iter": 25,
+        "ms_scaling_factor": 0.625,
+        "lsd_method": "lsd_0",
+        "lsd_order": 0,
+        "stride": 1
+      },
+      "windows": {
+        "W3": {
+          "W": 3,
+          "primary_fail": 17,
+          "primary_rate": 0.017,
+          "primary_wilson_ci95": [
+            0.010640689856816328,
+            0.027055958840229925
+          ],
+          "primary_onesided_95_ub": null,
+          "spec29_failed_blocks": 0,
+          "spec29_block_rate": 0.0,
+          "spec29_block_wilson_ci95": [
+            2.168404344971009e-19,
+            0.0038267584855551234
+          ],
+          "spec29_block_onesided_95_ub": 0.0029912495450953314,
+          "spec29_failed_logicals_sum": 0,
+          "p50_us": 180380.05000562407,
+          "p99_us": 431707.0279995095
+        },
+        "Wd": {
+          "W": 8,
+          "primary_fail": 0,
+          "primary_rate": 0.0,
+          "primary_wilson_ci95": [
+            2.168404344971009e-19,
+            0.0038267584855551234
+          ],
+          "primary_onesided_95_ub": 0.0029912495450953314,
+          "spec29_failed_blocks": 0,
+          "spec29_block_rate": 0.0,
+          "spec29_block_wilson_ci95": [
+            2.168404344971009e-19,
+            0.0038267584855551234
+          ],
+          "spec29_block_onesided_95_ub": 0.0029912495450953314,
+          "spec29_failed_logicals_sum": 0,
+          "p50_us": 1783446.2000027997,
+          "p99_us": 2678543.2960043545
+        }
+      },
+      "paired_mcnemar_W3_vs_Wd": {
+        "both_ok": 983,
+        "only_W3_fail_b": 17,
+        "only_Wd_fail_c": 0,
+        "both_fail": 0,
+        "mcnemar_p_two_sided": 1.52587890625e-05,
+        "rate_diff_W3_minus_Wd": 0.017
+      },
+      "wall_s": 202.91,
+      "circuit_sha256": "97b81d495db25937e6e54f251fe0d0d0340a7ce6f40e99fecbbfbce442e45001"
+    },
+    "d7_X": {
+      "d": 7,
+      "basis": "X",
+      "Q_tot": 623,
+      "R_pre": 2,
+      "R_surg": 7,
+      "R_post": 2,
+      "noise_model": "SI1000-1x",
+      "p": 0.001,
+      "shots": 1000,
+      "seed": 20261931,
+      "circuit_sha256_16": "e04752482ce77f0c",
+      "n_detectors": 2064,
+      "n_dem_errors": 25044,
+      "n_spectators": 29,
+      "decoder": {
+        "name": "ldpc.BpLsdDecoder",
+        "ldpc_version": "2.4.1",
+        "bp_method": "minimum_sum",
+        "max_iter": 25,
+        "ms_scaling_factor": 0.625,
+        "lsd_method": "lsd_0",
+        "lsd_order": 0,
+        "stride": 1
+      },
+      "windows": {
+        "W3": {
+          "W": 3,
+          "primary_fail": 0,
+          "primary_rate": 0.0,
+          "primary_wilson_ci95": [
+            2.168404344971009e-19,
+            0.0038267584855551234
+          ],
+          "primary_onesided_95_ub": 0.0029912495450953314,
+          "spec29_failed_blocks": 0,
+          "spec29_block_rate": 0.0,
+          "spec29_block_wilson_ci95": [
+            2.168404344971009e-19,
+            0.0038267584855551234
+          ],
+          "spec29_block_onesided_95_ub": 0.0029912495450953314,
+          "spec29_failed_logicals_sum": 0,
+          "p50_us": 187500.2000015229,
+          "p99_us": 369160.5190047994
+        },
+        "Wd": {
+          "W": 8,
+          "primary_fail": 1,
+          "primary_rate": 0.001,
+          "primary_wilson_ci95": [
+            0.00017654637062607852,
+            0.0056425585979579355
+          ],
+          "primary_onesided_95_ub": null,
+          "spec29_failed_blocks": 0,
+          "spec29_block_rate": 0.0,
+          "spec29_block_wilson_ci95": [
+            2.168404344971009e-19,
+            0.0038267584855551234
+          ],
+          "spec29_block_onesided_95_ub": 0.0029912495450953314,
+          "spec29_failed_logicals_sum": 0,
+          "p50_us": 1704165.6500077806,
+          "p99_us": 2423447.7639995744
+        }
+      },
+      "paired_mcnemar_W3_vs_Wd": {
+        "both_ok": 999,
+        "only_W3_fail_b": 0,
+        "only_Wd_fail_c": 1,
+        "both_fail": 0,
+        "mcnemar_p_two_sided": 1.0,
+        "rate_diff_W3_minus_Wd": -0.001
+      },
+      "wall_s": 193.21,
+      "circuit_sha256": "e04752482ce77f0c10cebd752924972c0d34e545c97bcfc35ce3804c8c37ff8b"
+    },
+    "d9_Z": {
+      "d": 9,
+      "basis": "Z",
+      "Q_tot": 695,
+      "R_pre": 2,
+      "R_surg": 9,
+      "R_post": 2,
+      "noise_model": "SI1000-1x",
+      "p": 0.001,
+      "shots": 1000,
+      "seed": 20262130,
+      "circuit_sha256_16": "abdb98e3610c9809",
+      "n_detectors": 2440,
+      "n_dem_errors": 30095,
+      "n_spectators": 29,
+      "decoder": {
+        "name": "ldpc.BpLsdDecoder",
+        "ldpc_version": "2.4.1",
+        "bp_method": "minimum_sum",
+        "max_iter": 25,
+        "ms_scaling_factor": 0.625,
+        "lsd_method": "lsd_0",
+        "lsd_order": 0,
+        "stride": 1
+      },
+      "windows": {
+        "W3": {
+          "W": 3,
+          "primary_fail": 22,
+          "primary_rate": 0.022,
+          "primary_wilson_ci95": [
+            0.014572707764791058,
+            0.03308567334739963
+          ],
+          "primary_onesided_95_ub": null,
+          "spec29_failed_blocks": 0,
+          "spec29_block_rate": 0.0,
+          "spec29_block_wilson_ci95": [
+            2.168404344971009e-19,
+            0.0038267584855551234
+          ],
+          "spec29_block_onesided_95_ub": 0.0029912495450953314,
+          "spec29_failed_logicals_sum": 0,
+          "p50_us": 233993.10000240803,
+          "p99_us": 569784.0079889284
+        },
+        "Wd": {
+          "W": 10,
+          "primary_fail": 1,
+          "primary_rate": 0.001,
+          "primary_wilson_ci95": [
+            0.00017654637062607852,
+            0.0056425585979579355
+          ],
+          "primary_onesided_95_ub": null,
+          "spec29_failed_blocks": 0,
+          "spec29_block_rate": 0.0,
+          "spec29_block_wilson_ci95": [
+            2.168404344971009e-19,
+            0.0038267584855551234
+          ],
+          "spec29_block_onesided_95_ub": 0.0029912495450953314,
+          "spec29_failed_logicals_sum": 0,
+          "p50_us": 2718824.349998613,
+          "p99_us": 4595091.280006163
+        }
+      },
+      "paired_mcnemar_W3_vs_Wd": {
+        "both_ok": 977,
+        "only_W3_fail_b": 22,
+        "only_Wd_fail_c": 1,
+        "both_fail": 0,
+        "mcnemar_p_two_sided": 5.7220458984375e-06,
+        "rate_diff_W3_minus_Wd": 0.021
+      },
+      "wall_s": 322.48,
+      "circuit_sha256": "abdb98e3610c980976f6e86d3393342f902fe796730787b531690fc3f406c323"
+    },
+    "d9_X": {
+      "d": 9,
+      "basis": "X",
+      "Q_tot": 695,
+      "R_pre": 2,
+      "R_surg": 9,
+      "R_post": 2,
+      "noise_model": "SI1000-1x",
+      "p": 0.001,
+      "shots": 1000,
+      "seed": 20262131,
+      "circuit_sha256_16": "18ac1080da9aa4b6",
+      "n_detectors": 2676,
+      "n_dem_errors": 31040,
+      "n_spectators": 29,
+      "decoder": {
+        "name": "ldpc.BpLsdDecoder",
+        "ldpc_version": "2.4.1",
+        "bp_method": "minimum_sum",
+        "max_iter": 25,
+        "ms_scaling_factor": 0.625,
+        "lsd_method": "lsd_0",
+        "lsd_order": 0,
+        "stride": 1
+      },
+      "windows": {
+        "W3": {
+          "W": 3,
+          "primary_fail": 2,
+          "primary_rate": 0.002,
+          "primary_wilson_ci95": [
+            0.000548643588120728,
+            0.007262807863492177
+          ],
+          "primary_onesided_95_ub": null,
+          "spec29_failed_blocks": 0,
+          "spec29_block_rate": 0.0,
+          "spec29_block_wilson_ci95": [
+            2.168404344971009e-19,
+            0.0038267584855551234
+          ],
+          "spec29_block_onesided_95_ub": 0.0029912495450953314,
+          "spec29_failed_logicals_sum": 0,
+          "p50_us": 242275.50000068732,
+          "p99_us": 487402.4460103828
+        },
+        "Wd": {
+          "W": 10,
+          "primary_fail": 0,
+          "primary_rate": 0.0,
+          "primary_wilson_ci95": [
+            2.168404344971009e-19,
+            0.0038267584855551234
+          ],
+          "primary_onesided_95_ub": 0.0029912495450953314,
+          "spec29_failed_blocks": 0,
+          "spec29_block_rate": 0.0,
+          "spec29_block_wilson_ci95": [
+            2.168404344971009e-19,
+            0.0038267584855551234
+          ],
+          "spec29_block_onesided_95_ub": 0.0029912495450953314,
+          "spec29_failed_logicals_sum": 0,
+          "p50_us": 3284387.7999985125,
+          "p99_us": 4617716.114001814
+        }
+      },
+      "paired_mcnemar_W3_vs_Wd": {
+        "both_ok": 998,
+        "only_W3_fail_b": 2,
+        "only_Wd_fail_c": 0,
+        "both_fail": 0,
+        "mcnemar_p_two_sided": 0.5,
+        "rate_diff_W3_minus_Wd": 0.002
+      },
+      "wall_s": 364.26,
+      "circuit_sha256": "18ac1080da9aa4b6acaf5f2916db209fcf352ca772d41723f8c9337f2e8866a5"
+    }
+  }
+}

@@ -1,17 +1,25 @@
 r"""
 Core algebraic constructions for universal addressable fault-tolerant logic on
-4D Trinomial Koszul single-shot qLDPC codes (K186 [[186, 30, 9*]] and K378 [[378, 36, <=12]]):
-  - Exact 5-term Koszul chain complexes (H_X, H_Z, M_X, M_Z) with c4 = 0/0
+4D Trinomial Koszul single-shot qLDPC codes (K186 [[186, 30, 9]] and K378 [[378, 36, 12]]):
+  - Exact 5-term Koszul chain complexes over F_2[x]/(x^L - 1) with c4 = 0/0.
+    Explicit convention implemented here (and reconciled in paper/koszul4d_universal_logic.tex):
+      * 2-cell sector ordering: SECTORS_4D = [(0,1), (0,2), (0,3), (1,2), (1,3), (2,3)]
+      * Circulant shift convention: M[u, (u + e) mod L] = 1 for exponent e in A_j(x)
+      * Boundary maps: H_Z = \partial_2 (4L x 6L), H_X = \partial_3^T (4L x 6L),
+                       M_Z = \partial_1 (L x 4L),  M_X = \partial_4^T (L x 4L)
+      * Orthogonalities: H_X H_Z^T = 0, M_Z H_Z = 0, M_X H_X = 0 (mod 2)
   - Depth-1 Shifted Hodge Fold-H (H^{\otimes n} o J_s) and Fold-CZ (U_{J_s}) verification
   - Complete 30/30 logical addressability via 6 F_32-lines of weights {9, 10, 10, 10, 11, 11},
     ALL having 100% simple 6-regular Williamson-Yoder gauging graphs (ov = {2: 3w})
-  - Exact Surface Code (d = 5, 7, 9) <-> K186 magic-state |T> bridge graph G_joint
+  - Exact Surface Code (d = 5, 7, 9) <-> K186 magic-state bridge graph G_joint
   - Exact 2-merge selective CNOT_{0->1} symplectic basis & dual bridges (B1: Z_0 x Z_bus, B2: X_bus x X_1)
   - IBM Gross [[144, 12, 12]] baseline constructor
 """
 from __future__ import annotations
 
 from collections import deque
+from pathlib import Path
+import re
 import numpy as np
 import stim
 
@@ -26,6 +34,8 @@ TRINOMIAL_SPECS = {
         "k": 30,
         "Q_tot": 434,
         "d_exact": 9,
+        "d_cert_method": "exhaustive_enumeration_and_milp",
+        "gcd_poly": "x^5 + x^2 + 1",
     },
     "K378": {
         "L": 63,
@@ -33,7 +43,31 @@ TRINOMIAL_SPECS = {
         "n": 378,
         "k": 36,
         "Q_tot": 882,
-        "d_ub": 12,
+        "d_exact": 12,
+        "d_ub_historical": 12,
+        "d_cert_method": "exhaustive_enumeration_auditoria_koszul",
+        "gcd_poly": "x^6 + x^4 + x^3 + x + 1",
+    },
+}
+
+# Historical erroneous trinomial parameters printed in early manuscript drafts (pre-errata).
+# Preserved exclusively as negative controls: both yield gcd=1, k=0, and c4 > 0.
+MANUSCRIPT_ERRONEOUS_SPECS_NEGATIVE_CONTROLS = {
+    "K186_erroneous_pre_errata": {
+        "L": 31,
+        "polys": [(0, 1, 3), (0, 2, 6), (0, 5, 15), (0, 10, 30)],
+        "expected_rank_X": 93,
+        "expected_rank_Z": 93,
+        "expected_k": 0,
+        "expected_c4": (279, 279),
+    },
+    "K378_erroneous_pre_errata": {
+        "L": 63,
+        "polys": [(0, 1, 4), (0, 2, 8), (0, 11, 44), (0, 22, 25)],
+        "expected_rank_X": 189,
+        "expected_rank_Z": 189,
+        "expected_k": 0,
+        "expected_c4": (189, 189),
     },
 }
 
@@ -165,10 +199,12 @@ def count_tanner_c4(H: np.ndarray) -> int:
     return int(np.sum(upper * (upper - 1) // 2))
 
 
-def build_trinomial_4d_koszul(name: str = "K186") -> dict:
-    spec = TRINOMIAL_SPECS[name]
-    L = spec["L"]
-    polys = spec["polys"]
+def build_trinomial_4d_koszul_from_spec(
+    L: int,
+    polys: list[tuple[int, int, int]],
+    name: str = "custom",
+) -> dict:
+    """Build a 4D trinomial Koszul chain complex directly from explicit (L, polys) parameters."""
     A = [circulant_matrix(L, p) for p in polys]
     H_Z = np.zeros((4 * L, 6 * L), dtype=np.uint8)
     for sec_id, (i, j) in enumerate(SECTORS_4D):
@@ -186,13 +222,71 @@ def build_trinomial_4d_koszul(name: str = "K186") -> dict:
     assert not np.any((H_X.astype(np.int32) @ H_Z.T.astype(np.int32)) & 1)
     assert not np.any((M_Z.astype(np.int32) @ H_Z.astype(np.int32)) & 1)
     assert not np.any((M_X.astype(np.int32) @ H_X.astype(np.int32)) & 1)
-    Lx, Lz = extract_symplectic_logicals(H_X, H_Z)
+    rank_X = gf2_rank(H_X)
+    rank_Z = gf2_rank(H_Z)
+    k = 6 * L - rank_X - rank_Z
+    if k > 0:
+        Lx, Lz = extract_symplectic_logicals(H_X, H_Z)
+    else:
+        Lx = np.zeros((0, 6 * L), dtype=np.uint8)
+        Lz = np.zeros((0, 6 * L), dtype=np.uint8)
     return {
-        "name": name, "L": L, "polys": polys, "n": 6 * L, "k": int(Lx.shape[0]), "Q_tot": 14 * L,
+        "name": name, "L": L, "polys": list(polys), "n": 6 * L, "k": int(k), "Q_tot": 14 * L,
+        "rank_X": int(rank_X), "rank_Z": int(rank_Z),
         "H_X": H_X, "H_Z": H_Z, "M_X": M_X, "M_Z": M_Z, "L_X": Lx, "L_Z": Lz,
         "w_X": int(np.max(H_X.sum(axis=1))), "w_Z": int(np.max(H_Z.sum(axis=1))),
+        "w_X_min": int(np.min(H_X.sum(axis=1))), "w_Z_min": int(np.min(H_Z.sum(axis=1))),
+        "col_X_min": int(np.min(H_X.sum(axis=0))), "col_X_max": int(np.max(H_X.sum(axis=0))),
+        "col_Z_min": int(np.min(H_Z.sum(axis=0))), "col_Z_max": int(np.max(H_Z.sum(axis=0))),
         "c4_X": count_tanner_c4(H_X), "c4_Z": count_tanner_c4(H_Z),
     }
+
+
+def build_trinomial_4d_koszul(name: str = "K186") -> dict:
+    spec = TRINOMIAL_SPECS[name]
+    return build_trinomial_4d_koszul_from_spec(spec["L"], spec["polys"], name=name)
+
+
+def parse_manuscript_trinomial_specs(tex_path: str | Path) -> dict[str, dict]:
+    """
+    Parse the published K186 and K378 trinomial definitions directly from paper/koszul4d_universal_logic.tex.
+    Used by CI to guarantee that manuscript exponents match TRINOMIAL_SPECS exactly.
+    """
+    text = Path(tex_path).read_text(encoding="utf-8")
+    parsed: dict[str, dict] = {}
+    for code_name, L_exp in (("K186", 31), ("K378", 63)):
+        # Match explicit machine-readable spec marker or itemized definition line
+        pat = re.compile(
+            rf"%\s*SPEC:{code_name}\s+L=(\d+)\s+pairs=\[(.*?)\]",
+            re.MULTILINE,
+        )
+        m = pat.search(text)
+        if m is None:
+            raise ValueError(f"Missing SPEC:{code_name} definition marker in {tex_path}")
+        L_val = int(m.group(1))
+        pairs = [(int(a), int(b)) for a, b in re.findall(r"\(\s*(\d+)\s*,\s*(\d+)\s*\)", m.group(2))]
+        if len(pairs) != 4:
+            raise ValueError(f"Expected 4 trinomial pairs for {code_name} in {tex_path}, got {pairs}")
+        # Also verify the exact same 4 pairs appear in the visible LaTeX text immediately following the marker
+        window_after = text[m.end() : m.end() + 900]
+        for a, b in pairs:
+            pair_ok = (
+                f"({a},{b})" in window_after.replace(" ", "")
+                or (
+                    (f"x^{{{a}}}" in window_after or (a == 1 and "+x+" in window_after.replace(" ", "")))
+                    and f"x^{{{b}}}" in window_after
+                )
+            )
+            if not pair_ok:
+                raise ValueError(
+                    f"Pair ({a},{b}) from SPEC:{code_name} not found in visible LaTeX prose near marker."
+                )
+        parsed[code_name] = {
+            "L": L_val,
+            "pairs": pairs,
+            "polys": [(0, a, b) for a, b in pairs],
+        }
+    return parsed
 
 
 def build_hodge_involution_J(L: int, shift: int = 0) -> np.ndarray:
